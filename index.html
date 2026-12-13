@@ -317,31 +317,31 @@ document.addEventListener('visibilitychange',function(){
 });
 if('outputColorSpace' in renderer&&THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=NO_ENV?1.13:1.0;
+renderer.toneMappingExposure=NO_ENV?1.22:1.08;
 document.getElementById('game').appendChild(renderer.domElement);
 
 if(LITE)document.body.classList.add('lite');
 var scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xa8cadd,220,FOG_FAR);
-var camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,0.1,LITE?2000:2700);
+scene.fog=new THREE.Fog(0xb4d6ea,220,FOG_FAR);
+var camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,LITE?2000:2700);
 
 // Sky dome: golden-hour gradient
 var sky=new THREE.Mesh(new THREE.SphereGeometry(1900,24,14),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{top:{value:new THREE.Color(0x2f7fc4)},mid:{value:new THREE.Color(0x7fc0e8)},bot:{value:new THREE.Color(0xffc98a)}},
+  uniforms:{top:{value:new THREE.Color(0x3790d6)},mid:{value:new THREE.Color(0x8ecdf0)},bot:{value:new THREE.Color(0xffd69e)}},
   vertexShader:'varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.18?mix(mid,top,smoothstep(0.18,0.65,h)):mix(bot,mid,smoothstep(-0.04,0.18,h));gl_FragColor=vec4(c,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
 }));
 scene.add(sky);
 
-var hemi=new THREE.HemisphereLight(0xbfe3ff,0x5d7a52,NO_ENV?0.80:0.46);scene.add(hemi);
-var sun=new THREE.DirectionalLight(0xffe3b3,NO_ENV?1.32:1.22);
+var hemi=new THREE.HemisphereLight(0xbfe3ff,0x5d7a52,NO_ENV?0.94:0.60);scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xffe3b3,NO_ENV?1.50:1.40);
 sun.castShadow=!LITE&&!SAFE_MODE;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;
 sun.shadow.camera.near=10;sun.shadow.camera.far=420;sun.shadow.bias=-0.0006;
 scene.add(sun);scene.add(sun.target);
-var fill=new THREE.DirectionalLight(0x9fd0ff,NO_ENV?0.44:0.24);fill.position.set(200,140,260);scene.add(fill);
+var fill=new THREE.DirectionalLight(0x9fd0ff,NO_ENV?0.52:0.32);fill.position.set(200,140,260);scene.add(fill);
 try{
   // No PMREM environment on phones: cube render targets + env
   // sampling in every standard-material shader is GPU budget the
@@ -973,7 +973,19 @@ yield 'Building the light rail…';
    Bellevue segment — from just past the SR-520 bridge landing, around
    the far-shore turn and down the hillside descent. It shuttles between
    Bellevue and Eastside stations and stays clear of the bridge itself. */
-var bellevueMonorail,bellevueMonoFrame=makeFrame(),bellevueMonoDoors=[],monoDoor=0;
+var bellevueMonorail,bellevueMonoFrame=makeFrame(),bellevueMonoDoors=[],monoDoor=0,
+    bellevueMonoCars=[],monoCarFrame=makeFrame();
+/* Four cars, each placed on the guideway curve at its own arc
+   offset, so the longer train articulates through the far-shore
+   turn instead of chord-cutting across the beam. */
+function placeBellevueMono(s){
+  bellevueMonoCars.forEach(function(c){
+    frameAt(s+c.off,monoCarFrame);
+    c.g.position.copy(monoCarFrame.pos).addScaledVector(monoCarFrame.right,-15);
+    c.g.position.y=monoCarFrame.pos.y+8.2;
+    c.g.rotation.y=Math.atan2(monoCarFrame.tan.x,monoCarFrame.tan.z);
+  });
+}
 /* Light rail choreography: it departs Bellevue station while you are
    still on the bridge, 150 m ahead of you, then outruns you
    (38 m/s vs your 30.5 cruise; always 6 m/s over your current speed,
@@ -1036,53 +1048,54 @@ function simulateMonoStop(ps){ // same profile the tick drives, for the test
     frameAt(def[0],fr);
     var g=new THREE.Group();g.position.copy(fr.pos);g.rotation.y=Math.atan2(fr.tan.x,fr.tan.z);
     // Local +x = left of travel, where the beam runs at x=+15
-    var platform=box(4.4,0.7,32,mat(0x8f979c,0.9),19.7,7.05,0);platform.castShadow=true;g.add(platform);
-    g.add(box(0.5,0.78,32,mat(0xf2c230,0.8),17.65,7.08,0)); // yellow platform edge
-    var canopy=box(5.6,0.35,32,teal,19.7,13.3,0);canopy.castShadow=true;g.add(canopy);
-    [-13,-4.5,4.5,13].forEach(function(z){g.add(cyl(0.22,0.22,6.2,beamMat,21.6,10.2,z,8));});
+    // Platform/canopy span the full four-car train (~44 m)
+    var platform=box(4.4,0.7,46,mat(0x8f979c,0.9),19.7,7.05,0);platform.castShadow=true;g.add(platform);
+    g.add(box(0.5,0.78,46,mat(0xf2c230,0.8),17.65,7.08,0)); // yellow platform edge
+    var canopy=box(5.6,0.35,46,teal,19.7,13.3,0);canopy.castShadow=true;g.add(canopy);
+    [-19,-6.3,6.3,19].forEach(function(z){g.add(cyl(0.22,0.22,6.2,beamMat,21.6,10.2,z,8));});
     var legH=fr.pos.y+8.3; // legs reach the ground (y=-1.6)
-    [-12,0,12].forEach(function(z){g.add(cyl(0.45,0.6,legH,beamMat,20.8,6.7-legH/2,z,8));});
+    [-18,0,18].forEach(function(z){g.add(cyl(0.45,0.6,legH,beamMat,20.8,6.7-legH/2,z,8));});
     var sign=signBoard(def[1],'#0d3a5c','#7fe3ff','LIGHT RAIL',15,3);
     sign.position.set(19.7,11.4,0);sign.rotation.y=-Math.PI/2;g.add(sign);
     scene.add(g);
   });
-  // Double-ended three-car train (symmetric, so shuttle reversals need no turn)
+  // Double-ended four-car train (symmetric, so shuttle reversals
+  // need no turn); each car is its own group for articulation.
   bellevueMonorail=new THREE.Group();
   var bodyM=mat(0xf2f5f6,0.32,0.3);
   var glassM=new THREE.MeshStandardMaterial({color:0x1d4a66,roughness:0.18,metalness:0.55,emissive:0x9fd8f2,emissiveIntensity:0.28});
-  [-10.2,0,10.2].forEach(function(z,ci){
-    var car=box(3.3,2.9,9.4,bodyM,0,1.95,z);car.castShadow=true;bellevueMonorail.add(car);
-    bellevueMonorail.add(box(2.7,0.45,8.8,teal,0,3.58,z));                    // roof pod
-    bellevueMonorail.add(box(3.42,1.05,8.5,glassM,0,2.55,z));                  // window band
-    bellevueMonorail.add(box(3.42,0.62,9.45,teal,0,1.15,z));                   // stripe
+  [-15.3,-5.1,5.1,15.3].forEach(function(z,ci){
+    var carG=new THREE.Group();bellevueMonorail.add(carG);
+    bellevueMonoCars.push({g:carG,off:z});
+    var car=box(3.3,2.9,9.4,bodyM,0,1.95,0);car.castShadow=true;carG.add(car);
+    carG.add(box(2.7,0.45,8.8,teal,0,3.58,0));                    // roof pod
+    carG.add(box(3.42,1.05,8.5,glassM,0,2.55,0));                  // window band
+    carG.add(box(3.42,0.62,9.45,teal,0,1.15,0));                   // stripe
     [-1,1].forEach(function(side){ // skirts wrapping the beam
-      bellevueMonorail.add(box(0.28,1.25,8.9,mat(0x3a464e,0.6,0.4),side*1.28,0.05,z));
+      carG.add(box(0.28,1.25,8.9,mat(0x3a464e,0.6,0.4),side*1.28,0.05,0));
     });
     // Sliding doors on the platform side (+x), warm interior behind them
-    bellevueMonorail.add(box(0.06,2.0,2.3,
+    carG.add(box(0.06,2.0,2.3,
       new THREE.MeshStandardMaterial({color:0xffca7a,emissive:0xffb03a,emissiveIntensity:0.85}),
-      1.68,1.75,z));
+      1.68,1.75,0));
     [-1,1].forEach(function(dir){
-      var door=box(0.09,2.0,1.12,teal,1.74,1.75,z+dir*0.58);
-      bellevueMonorail.add(door);
-      bellevueMonoDoors.push({mesh:door,baseZ:z+dir*0.58,dir:dir});
+      var door=box(0.09,2.0,1.12,teal,1.74,1.75,dir*0.58);
+      carG.add(door);
+      bellevueMonoDoors.push({mesh:door,baseZ:dir*0.58,dir:dir});
     });
-    if(ci!==1){ // cab ends, both directions
+    if(ci===0||ci===3){ // cab ends, both directions
       var dir=ci===0?-1:1;
-      var nose=box(3.0,2.35,1.7,bodyM,0,1.75,z+dir*5.35);nose.rotation.x=dir*0.32;bellevueMonorail.add(nose);
-      var shield=box(2.65,1.0,0.35,glassM,0,2.5,z+dir*5.95);shield.rotation.x=dir*0.32;bellevueMonorail.add(shield);
+      var nose=box(3.0,2.35,1.7,bodyM,0,1.75,dir*5.35);nose.rotation.x=dir*0.32;carG.add(nose);
+      var shield=box(2.65,1.0,0.35,glassM,0,2.5,dir*5.95);shield.rotation.x=dir*0.32;carG.add(shield);
       [-0.95,0.95].forEach(function(x){
         var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.21,10,8),
           new THREE.MeshStandardMaterial({color:0xfff2c4,emissive:0xffd98a,emissiveIntensity:1.5}));
-        lamp.position.set(x,1.25,z+dir*6.05);bellevueMonorail.add(lamp);
+        lamp.position.set(x,1.25,dir*6.05);carG.add(lamp);
       });
     }
   });
-  frameAt(MONO_S0+18,fr); // waits at Bellevue station
-  bellevueMonorail.position.copy(fr.pos).addScaledVector(fr.right,-15);
-  bellevueMonorail.position.y=fr.pos.y+8.2;
-  bellevueMonorail.rotation.y=Math.atan2(fr.tan.x,fr.tan.z);
   scene.add(bellevueMonorail);
+  placeBellevueMono(MONO_S0+18); // waits at Bellevue station
 })();
 
 var TROLL_S=sNear(-46,-405);
@@ -2190,7 +2203,7 @@ yield 'Preparing dusk and night…';
    start line), then lap 2 transitions dusk -> full night over its
    first ~40%, so the SR-520 crossing and Bellevue are at night:
    stars, moon, searchlight beams, glowing bridge edges, signs and
-   lamps turned up, player headlights stronger. The bay fleet and
+   lamps turned up, player headlights on (off in lap-1 day). The bay fleet and
    aircraft are different on lap 2 (lit tug/barge, fire boat, fishing
    boat, dragon boat, houseboat, glow paddleboards, tour boat;
    floatplane flyover the other way, helicopter with searchlight,
@@ -2212,10 +2225,10 @@ function applyNight(t,force){
     out.copy(day).lerp(duskC,dusk).lerp(nightC,night);return out;
   }
   var C=function(hex){return new THREE.Color(hex);};
-  mix3(C(0x2f7fc4),C(0x2b3a6b),C(0x050a1e),sky.material.uniforms.top.value);
-  mix3(C(0x7fc0e8),C(0xb85c7a),C(0x1a3054),sky.material.uniforms.mid.value);
-  mix3(C(0xffc98a),C(0xff8a3c),C(0x3d5074),sky.material.uniforms.bot.value);
-  mix3(C(0xa8cadd),C(0x8a7a8c),C(0x22304c),scene.fog.color);
+  mix3(C(0x3790d6),C(0x2b3a6b),C(0x050a1e),sky.material.uniforms.top.value);
+  mix3(C(0x8ecdf0),C(0xb85c7a),C(0x1a3054),sky.material.uniforms.mid.value);
+  mix3(C(0xffd69e),C(0xff8a3c),C(0x3d5074),sky.material.uniforms.bot.value);
+  mix3(C(0xb4d6ea),C(0x8a7a8c),C(0x22304c),scene.fog.color);
   scene.fog.near=220-45*night;scene.fog.far=FOG_FAR-280*night*(FOG_FAR/1500);
   mix3(C(0xbfe3ff),C(0xd8a8b8),C(0x5a74a8),hemi.color);
   mix3(C(0x5d7a52),C(0x4a4038),C(0x1c2632),hemi.groundColor);
@@ -2226,11 +2239,15 @@ function applyNight(t,force){
      single place light levels are set — initial values alone get
      overwritten here, which is how the scene stayed dark. */
   var envLoss=NO_ENV?1-0.73*nightT:0;
-  hemi.intensity=0.46-0.05*dusk-0.03*night+0.34*envLoss;
+  /* Lap-1 day brighter still: extra hemi/sun/fill/exposure on every
+     tier, scaled by dayBoost so it fades out through dusk and night
+     is exactly as dark as before. */
+  var dayBoost=1-nightT;
+  hemi.intensity=0.46-0.05*dusk-0.03*night+0.34*envLoss+0.14*dayBoost;
   mix3(C(0xffe3b3),C(0xff9a4a),C(0x8fb4e8),sun.color);   // sun -> moonlight
-  sun.intensity=1.22-0.48*dusk-0.3*night+0.10*envLoss*(1-night);
-  fill.intensity=0.24-0.03*dusk-0.02*night+0.20*envLoss;
-  renderer.toneMappingExposure=(1.0-0.04*dusk-0.01*night)*(1+0.13*envLoss);
+  sun.intensity=1.22-0.48*dusk-0.3*night+0.10*envLoss*(1-night)+0.18*dayBoost;
+  fill.intensity=0.24-0.03*dusk-0.02*night+0.20*envLoss+0.08*dayBoost;
+  renderer.toneMappingExposure=(1.0-0.04*dusk-0.01*night)*(1+0.13*envLoss)*(1+0.08*dayBoost);
   if('environmentIntensity' in scene)scene.environmentIntensity=0.22-0.16*nightT;
   mix3(C(0x9fd4ee),C(0x7a86b8),C(0x2a4468),waterMat.color);
   if(starMat)starMat.opacity=night*0.95;
@@ -2346,8 +2363,8 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
       blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
     var cone=new THREE.Mesh(new THREE.ConeGeometry(3.4,30,16,1,true),m);
     cone.rotation.x=dir>0?-Math.PI/2:Math.PI/2;
-    cone.position.set(0,1.25,dir*(16.2+15));cone.renderOrder=6;
-    bellevueMonorail.add(cone);
+    cone.position.set(0,1.25,dir*(6.2+15));cone.renderOrder=6;
+    bellevueMonoCars[dir>0?3:0].g.add(cone); // on the cab car, articulates with it
     monoBeams.push({mat:m,dir:dir,mesh:cone});
   });
   // Ferry string lights for the night crossing
@@ -3151,7 +3168,13 @@ var fountain=(function(){
   neon.position.set(-52,9,55);scene.add(neon); // Pike Place glow only
 })();
 
-var headlight=new THREE.SpotLight(0xfff2cc,55,78,0.52,0.55,1.6);
+var headlight=new THREE.SpotLight(0xfff2cc,0,78,0.52,0.55,1.6);
+/* No headlight in lap-1 day: off while nightT=0, fading in as the
+   sun sets late in lap 1, full strength well before full night.
+   The tunnel keeps its headlight at any hour. */
+function headlightTarget(inTunnel){
+  return inTunnel?230:220*Math.min(1,nightT/0.7);
+}
 var rimLight=new THREE.PointLight(0xbfe6ff,16,20,1.8);
 if(!LITE){scene.add(headlight);scene.add(headlight.target);scene.add(rimLight);}
 function updateFX(dt){
@@ -3161,7 +3184,7 @@ function updateFX(dt){
     headlight.position.y+=1.0;
     headlight.target.position.copy(player.mesh.position).addScaledVector(pf.tan,30);
     headlight.target.position.y=player.mesh.position.y+0.2;
-    headlight.intensity+=(((inTunnel)?230:55+nightT*165)-headlight.intensity)*Math.min(1,dt*4);
+    headlight.intensity+=(headlightTarget(inTunnel)-headlight.intensity)*Math.min(1,dt*4);
     rimLight.position.copy(player.mesh.position).addScaledVector(pf.tan,-4.5);
     rimLight.position.y+=3.4;
     rimLight.intensity+=(((inTunnel)?60:16+nightT*30)-rimLight.intensity)*Math.min(1,dt*4);
@@ -3657,9 +3680,7 @@ yield 'Parking your car…';
    you, block, or change lanes into you. */
 var player={s:134,lat:0,latTarget:0,latVel:0,speed:0,carIndex:0,mesh:null,frame:makeFrame()};
 /* High-detail selectable cars: the fixed hero cars synced from the
-   Three.js Model Viewer — the same assets/cars.glb the viewer ships
-   (Draco-compressed, ~603 KB for all three). In that GLB the seat
-   geometry is removed from every car and the NSX's integrated-spoiler
+   Three.js Model Viewer — the same assets/cars.glb's integrated-spoiler
    brake light is a continuous strip across the blade dropping down
    both ends into the tail-light band, one complete loop. The load
    callback below verifies both in the decoded model (no 'seat'
@@ -4314,8 +4335,9 @@ function optimiseStaticScene(){
   mergeGroup(blimp);
   mergeGroup(ferry);
   mergeGroup(monorail);
-  mergeGroup(bellevueMonorail,
-    bellevueMonoDoors.map(function(d){return d.mesh;}));
+  bellevueMonoCars.forEach(function(c){ // per car: articulation survives
+    mergeGroup(c.g,bellevueMonoDoors.map(function(d){return d.mesh;}));
+  });
   hillBalloons.forEach(function(b){mergeGroup(b.g);});
   hillGliders.forEach(function(b){mergeGroup(b.g);});
 
@@ -4390,7 +4412,7 @@ yield 'Ready!';
 resetGame();
 player.speed=20;
 if(!TEST_MODE)openSelection(true); // car selection screen at start
-var hudTimer=1,lastT=performance.now(),elapsed=0,fovCur=64,camInit=false;
+var hudTimer=1,lastT=performance.now(),elapsed=0,fovCur=68,camInit=false;
 var camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 var frameMsAvg=0,frameMsN=0;
 function tick(){
@@ -4543,10 +4565,7 @@ function step(dt){
     bellevueMonoDoors.forEach(function(d){
       d.mesh.position.z=d.baseZ+d.dir*monoDoor*0.85;
     });
-    frameAt(monoS,bellevueMonoFrame);
-    bellevueMonorail.position.copy(bellevueMonoFrame.pos).addScaledVector(bellevueMonoFrame.right,-15);
-    bellevueMonorail.position.y=bellevueMonoFrame.pos.y+8.2;
-    bellevueMonorail.rotation.y=Math.atan2(bellevueMonoFrame.tan.x,bellevueMonoFrame.tan.z);
+    placeBellevueMono(monoS); // four cars, each on the curve
     ferry.position.x=-215+Math.sin(elapsed*0.03)*26;
     ferry.position.z=70+Math.cos(elapsed*0.021)*40;
     ferry.rotation.y=0.5+Math.sin(elapsed*0.03)*0.35;
@@ -4634,7 +4653,12 @@ function step(dt){
   player.mesh.rotateZ(THREE.MathUtils.clamp(player.latVel*0.016,-0.09,0.09));
   setFlames(player.mesh,!game.selecting&&(game.boosting>0||game.padBoost>0),elapsed);
   otherCars.forEach(function(c){if(c.mesh.visible)placeCar(c,(game.paused||game.selecting)?0:dt,0);});
-  /* --- camera: high behind, car centred (closer rear view while choosing) --- */
+  /* --- camera: high behind, framed high (closer rear view while choosing).
+     Driving look target is 10 m ahead at +2.6 m (was 1.2 m / +0.9 m), tilting
+     the view up ~13° so the hero shot holds the full car low in frame AND the
+     full Space Needle (tip clear of the top edge / browser chrome) from the
+     start straight; FOV 68 (was 64) buys the extra top/bottom margin so
+     neither the Needle tip nor the car's rear bumper crowds an edge. --- */
   var f=player.frame,sel=!!game.selecting;
   var back=sel?8.8:12.2+((game.boosting>0||game.padBoost>0)?1.6:0),height=sel?2.7:6.6;
   var sway=sel?(REDUCED?1.7:Math.sin(elapsed*0.4)*2.1):0; // slow rear 3/4 sway
@@ -4648,10 +4672,10 @@ function step(dt){
     camera.position.x+=(Math.random()-0.5)*sh;
     camera.position.y+=(Math.random()-0.5)*sh;
   }
-  camLook.copy(f.pos).addScaledVector(f.tan,sel?0.2:1.2).addScaledVector(f.right,player.lat);
-  camLook.y=f.pos.y+(sel?0.72:0.9);
+  camLook.copy(f.pos).addScaledVector(f.tan,sel?0.2:10).addScaledVector(f.right,player.lat);
+  camLook.y=f.pos.y+(sel?0.72:2.6);
   camera.lookAt(camLook);
-  var fovWant=(game.boosting>0||game.padBoost>0)?74:64;
+  var fovWant=(game.boosting>0||game.padBoost>0)?78:68;
   if(bloomPass&&!LITE)bloomPass.strength+=(((game.boosting>0||game.padBoost>0)?0.42:0.2)+nightT*0.3-bloomPass.strength)*Math.min(1,dt*5);
   fovCur+=(fovWant-fovCur)*Math.min(1,dt*4);
   if(Math.abs(fovCur-camera.fov)>0.05){camera.fov=fovCur;camera.updateProjectionMatrix();}
@@ -4744,6 +4768,12 @@ function runTrackTest(showOverlay){
     ' m, then veers to +'+Math.round(monoOffset(MONO_EXT_END))+
     ' m and off out of the viewport — it never just ends');
   var monoSim=simulateMonoStop(30.5),monoSimBoost=simulateMonoStop(51);
+  check('Light rail is four articulated cars',
+    bellevueMonoCars.length===4&&bellevueMonoDoors.length===8&&
+    bellevueMonoCars[3].off-bellevueMonoCars[0].off>30,
+    '4 cars spanning '+(bellevueMonoCars[3].off-bellevueMonoCars[0].off).toFixed(1)+
+    ' m centre-to-centre (~44 m with cab noses), 8 sliding doors, '+
+    'each car placed on the guideway curve, platforms lengthened to match');
   check('Light rail outruns you, stops at Eastside in view',
     MONO_SPEED>30.5&&monoSim.stopGap>40&&monoSim.stopGap<130&&
     monoSim.minGap>25&&monoSimBoost.stopGap>-25,
@@ -4830,6 +4860,7 @@ function runTrackTest(showOverlay){
     'day lap 1, dusk at the lap-2 start line, full night by '+
     '42% of lap 2 (before the SR-520 crossing)');
   applyNight(1,true);
+  var nightHeadlight=headlightTarget(false);
   var nightSkyDark=sky.material.uniforms.top.value.r<0.05&&
     sky.material.uniforms.top.value.b<0.2;
   var nightFxOk=nightSkyDark&&starMat.opacity>0.8&&
@@ -4842,9 +4873,17 @@ function runTrackTest(showOverlay){
     lap2.searchlights+' sweeping searchlight beams (Needle, Bellevue, '+
     'downtown, stadium, bridge) · stars + moon · cyan/magenta SR-520 '+
     'edge glow · signs/lamps/headlights turned up');
+  check('Lap 1 day brighter, headlights off in day',
+    sun.intensity>1.35&&renderer.toneMappingExposure>1.05&&
+    headlightTarget(false)===0&&headlightTarget(true)===230&&
+    nightHeadlight>200,
+    'day sun '+sun.intensity.toFixed(2)+' · hemi '+hemi.intensity.toFixed(2)+
+    ' · exposure '+renderer.toneMappingExposure.toFixed(2)+
+    ' (dayBoost fades out by night) · headlight 0 in day, '+
+    Math.round(nightHeadlight)+' at night, 230 in the tunnel');
   check('No-env tiers repay the lost environment light',
-    !NO_ENV||(hemi.intensity>0.7&&fill.intensity>0.38&&
-      renderer.toneMappingExposure>1.08),
+    !NO_ENV||(hemi.intensity>0.9&&fill.intensity>0.48&&
+      renderer.toneMappingExposure>1.18),
     NO_ENV?'day hemi '+hemi.intensity.toFixed(2)+' · fill '+
       fill.intensity.toFixed(2)+' · exposure '+
       renderer.toneMappingExposure.toFixed(2)+
@@ -5042,18 +5081,34 @@ function runTrackTest(showOverlay){
   check('Selection screen wired',!!document.getElementById('selectOverlay')&&
     document.querySelectorAll('.carChoice').length===3&&!!window.__bubuSelect,
     '3 choices + DRIVE, ☰ → Car reopens it');
-  // Camera keeps car near screen centre (angle between view dir and car)
+  // Camera frames the car low in shot (angle between view dir and car),
+  // tilted up so the hero view holds the full car AND the full Space
+  // Needle: at the start (s=134) the Needle tip (126 m) must sit inside
+  // the top of the 68° frame with margin, the car's rear bumper inside
+  // the bottom with margin.
   var maxAngle=0;
   for(var cs=0;cs<TRACK_LEN;cs+=40){
     frameAt(cs,fr);
     var cam=fr.pos.clone().addScaledVector(fr.tan,-12.2);cam.y=fr.pos.y+6.6;
-    var look=fr.pos.clone().addScaledVector(fr.tan,1.2);look.y=fr.pos.y+0.9;
+    var look=fr.pos.clone().addScaledVector(fr.tan,10);look.y=fr.pos.y+2.6;
     var toCar=fr.pos.clone().sub(cam).normalize();
     var toLook=look.sub(cam).normalize();
     var ang=Math.acos(Math.max(-1,Math.min(1,toCar.dot(toLook))))*180/Math.PI;
     if(ang>maxAngle)maxAngle=ang;
   }
-  check('Camera keeps car centred',maxAngle<14,'max off-axis '+maxAngle.toFixed(1)+'°');
+  frameAt(134,fr);
+  var heroCam=fr.pos.clone().addScaledVector(fr.tan,-12.2);heroCam.y=fr.pos.y+6.6;
+  var heroPitch=Math.atan2(2.6-6.6,22.2)*180/Math.PI; // look 10 m ahead, +2.6 m
+  var needleDist=Math.hypot(SC_NEEDLE[0]-heroCam.x,SC_NEEDLE[1]-heroCam.z);
+  var needleTopElev=Math.atan2(126.2-heroCam.y,needleDist)*180/Math.PI;
+  var needleMargin=(heroPitch+34)-needleTopElev; // degrees below frame top
+  var bumperElev=Math.atan2(fr.pos.y-heroCam.y,9.9)*180/Math.PI;
+  var bumperMargin=bumperElev-(heroPitch-34);    // degrees above frame bottom
+  check('Hero framing: full car + full Space Needle',
+    maxAngle<24&&needleMargin>3&&bumperMargin>5,
+    'car low in frame (max off-axis '+maxAngle.toFixed(1)+'°) · Needle tip '+
+    needleMargin.toFixed(1)+'° below frame top at start · rear bumper '+
+    bumperMargin.toFixed(1)+'° above frame bottom');
   var pass=fails===0;
   lines.unshift(pass?'🏁 PASS — car stays in bounds for the whole course'
                     :'⚠️ FAIL — '+fails+' check(s) failed');

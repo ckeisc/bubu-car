@@ -2,8 +2,9 @@
    assets) so the installed PWA loads offline. The page itself is
    network-first (so updates reach players); local assets are
    cache-first. No external resources exist — three.js is vendored.
-   v1: first publish. */
-var CACHE = "bubu-car-v1";
+   v1: first publish. v2: new PWA icon (little-planet globe / Burnout-style
+   car) + hero framing (full car + full Space Needle). */
+var CACHE = "bubu-car-v2";
 var SHELL = [
   "./",
   "./index.html",
