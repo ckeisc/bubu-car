@@ -6,8 +6,13 @@
    car) + hero framing (full car + full Space Needle). v3: screenshot
    edits — attractions roadside/enlarged, Fremont Troll left and bigger,
    Bellevue skyline on the left hill, attraction/unreadable signs removed,
-   pink P1, NSX/P1 rear glass + complete bodies, single I-90 sign. */
-var CACHE = "bubu-car-v3";
+   pink P1, NSX/P1 rear glass + complete bodies, single I-90 sign. v4:
+   overhead signs fade 50 m → 10 m to 40% opacity; bottom menu is
+   Restart/Sound/Info only with track-test results in the Info page;
+   cherry-blossom petal particles on the Queen Anne climb; Boeing
+   wide-body flyover right after the light-rail guideway crosses the
+   player track, clearing the downtown towers. */
+var CACHE = "bubu-car-v4";
 var SHELL = [
   "./",
   "./index.html",

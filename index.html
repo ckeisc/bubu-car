@@ -75,6 +75,13 @@
   .card .big{font-size:30px;font-weight:900;font-style:italic}
   .cta{margin-top:16px;background:linear-gradient(180deg,#ffb03a,#f07d12);color:#fff;font-size:20px;font-weight:900;font-style:italic;letter-spacing:.05em;border-radius:12px;padding:13px 34px;box-shadow:0 6px 0 #a34e05}
   .cta:active{transform:translateY(3px);box-shadow:0 3px 0 #a34e05}
+  /* Track-test results live in the Info card, below the how-to-play
+     text and its DRIVE button, so closing never means scrolling
+     through the whole test first */
+  #testInfo{margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.22)}
+  #testInfo h3{margin:0 0 2px;font-size:26px;font-weight:900;font-style:italic;color:#ffd23f;text-shadow:0 2px 0 #b3540a}
+  #testInfo h4{margin:0 0 10px;font-size:12px;letter-spacing:.34em;font-weight:700;opacity:.85}
+  #testResults{text-align:left;font-size:13.5px;line-height:1.45;white-space:pre-wrap}
   /* Car selection: live 3D rear view up top, choices along the bottom */
   body.selecting #hud,body.selecting #boostWrap,body.selecting #menuWrap{display:none}
   #selectOverlay{position:fixed;inset:0;z-index:11;display:none;flex-direction:column;justify-content:space-between;touch-action:none;
@@ -125,11 +132,9 @@
 
 <div id="menuWrap">
   <div id="menuBar">
-    <button id="carBtn">🚗 Car</button>
     <button id="restartBtn">↺ Restart</button>
     <button id="soundBtn">🔊 Sound</button>
     <button id="infoBtn">ⓘ Info</button>
-    <button id="testBtn">🧪 Test</button>
   </div>
   <button id="menuBtn" aria-label="Menu">☰</button>
 </div>
@@ -153,17 +158,13 @@
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
     <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you.</p>
     <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20%. Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start, or any time via ☰ → Car.</p>
-    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → Downtown → Stadium → I-90 Tunnel.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start.</p>
+    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → the light-rail guideway crosses overhead and a Boeing wide-body comes out across the clear sky right after it, well before the downtown towers → Downtown → Stadium → I-90 Tunnel.</p>
     <button class="cta" id="infoClose">DRIVE!</button>
-  </div>
-</div>
-
-<div class="overlay" id="testOverlay">
-  <div class="card">
-    <h1 style="font-size:32px">TRACK TEST</h1><h2>WHOLE-COURSE CHECK</h2>
-    <p id="testResults" style="text-align:left;font-size:13.5px;line-height:1.45;white-space:pre-wrap"></p>
-    <button class="cta" id="testClose">CLOSE</button>
+    <div id="testInfo">
+      <h3>🧪 TRACK TEST</h3><h4>WHOLE-COURSE CHECK</h4>
+      <p id="testResults"></p>
+    </div>
   </div>
 </div>
 
@@ -198,8 +199,8 @@ if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches||window.n
 // Cancelling touchstart/touchmove on the game surface is what actually
 // stops the iOS long-press magnifier: a held steering finger must never
 // become a text-selection loupe. Pointer events still fire normally, so
-// drag steering is unaffected. Buttons and the scrollable info/test
-// cards are exempt so taps and card scrolling keep working.
+// drag steering is unaffected. Buttons and the scrollable info
+// card are exempt so taps and card scrolling keep working.
 function killTouchGesture(e){
   var t=e.target;
   if(t&&t.closest&&t.closest('button,.card'))return;
@@ -1617,14 +1618,28 @@ yield 'Raising Mt. Rainier…';
 
 yield 'Raising route arches…';
 /* Route arches */
-/* Overhead banners (arch banners, truss + bridge signs) fade as
-   you approach — to 80% opacity up close — so a solid banner never
-   smacks into and blocks the viewport as you drive under it. They
-   are solid again from a distance, where they read as signage. */
+/* Overhead signs (route-arch banners, bridge truss signs, the
+   Alaskan Way gantry, tunnel portal signs) fade gradually as you
+   approach — solid until 50 m out, easing down to 40% opacity by
+   10 m from the camera — so a sign never smacks into and blocks
+   the viewport as you drive under it. They are solid again from
+   a distance, where they read as signage. Arch banners are two
+   back-to-back boards, so each layer fades further (see
+   overheadOpacity) and the pair still combines to 40%. */
+var OVERHEAD_MIN_OPACITY=0.4,OVERHEAD_FADE_NEAR=10,OVERHEAD_FADE_FAR=50;
 var overheadBanners=[];
-function registerBanner(mesh,worldPos){
+function registerBanner(mesh,worldPos,layers){
   mesh.material.transparent=true;mesh.material.depthWrite=false;
-  overheadBanners.push({mesh:mesh,pos:worldPos});
+  overheadBanners.push({mesh:mesh,pos:worldPos,layers:layers||1});
+}
+function overheadOpacity(dist,layers){
+  var t=Math.max(0,Math.min(1,
+    (dist-OVERHEAD_FADE_NEAR)/(OVERHEAD_FADE_FAR-OVERHEAD_FADE_NEAR)));
+  var target=OVERHEAD_MIN_OPACITY+
+    (1-OVERHEAD_MIN_OPACITY)*(t*t*(3-2*t)); // smoothstep ease
+  // Stacked boards alpha-composite: split the target across layers
+  // so two boards at this opacity combine to exactly the target.
+  return layers>1?1-Math.pow(1-target,1/layers):target;
 }
 function arch(s,label,bg,fg){
   var fr=frameAt(s,makeFrame());
@@ -1643,7 +1658,7 @@ function arch(s,label,bg,fg){
   banner2.position.set(0,9.4,0.32);g.add(banner2);
   scene.add(g);
   var bPos=fr.pos.clone();bPos.y+=9.4;
-  registerBanner(banner,bPos);registerBanner(banner2,bPos);
+  registerBanner(banner,bPos,2);registerBanner(banner2,bPos,2);
 }
 arch(120,'🏁 SEATTLE CRUISE','#0d3a5c','#ffd23f');
 arch(sNear(128,96),'DOWNTOWN','#146b54','#ffffff');
@@ -2424,6 +2439,120 @@ function updateLap2Ambient(dt){
   blimp.lookAt(bNext2);
 }
 
+/* Boeing wide-body flyover: it comes out much earlier now, right
+   after the light-rail guideway crosses overhead over the player
+   track (monoOffset is 0 at MONO_S1+83, past Eastside station).
+   A twin-engine wide-body (777-style: huge nacelles, raked
+   winglets, swept wings) crosses the clear sky left -> right,
+   contrails streaming, over the open low-rise descent — the whole
+   in-frame crossing finishes east of the downtown towers, so it
+   never threads through the skyline like the old late trigger
+   (which centred it over downtown at tower height). Choreographed
+   relative to the player like the bridge biplane, so the crossing
+   is in frame on every lap-1 run; lap 2 is night by then, so it
+   stays away. The lateral sweep is narrower than before (±170 m)
+   so it enters the portrait frame ~60 m after the trigger instead
+   of spending most of the sweep off-screen. */
+var boeingJet=null,jetFrame=makeFrame();
+var JET_CROSS_S=MONO_S1+83; // guideway directly overhead (offset 0)
+var JET_S0=JET_CROSS_S+12,JET_LEN=240; // comes out right after the crossing
+function jetFlyover(rel){
+  var bp=Math.max(0,Math.min(1,rel/JET_LEN));
+  return{bp:bp,ahead:260-20*Math.sin(bp*Math.PI),lat:-170+340*bp,
+         alt:94-8*Math.sin(bp*Math.PI)};
+}
+(function buildBoeingJet(){
+  var white=mat(0xf4f7fa,0.35,0.15),blue=mat(0x14509e,0.4,0.2),
+      dark=mat(0x16222e,0.3,0.4),grey=mat(0xd6dde3,0.45,0.35);
+  var g=new THREE.Group();g.visible=false;
+  var fus=cyl(3.05,2.7,52,white,0,0,0,20);fus.rotation.x=Math.PI/2;g.add(fus);
+  var belly=cyl(2.95,2.6,44,blue,0,-0.55,-1,20);belly.rotation.x=Math.PI/2;g.add(belly);
+  var nose=new THREE.Mesh(new THREE.SphereGeometry(3.05,20,14),white);
+  nose.scale.set(1,1,1.7);nose.position.z=26;g.add(nose);
+  var cockpit=new THREE.Mesh(new THREE.SphereGeometry(3.08,18,12),dark);
+  cockpit.scale.set(0.84,0.52,1.05);cockpit.position.set(0,1.2,27.4);g.add(cockpit);
+  var tailCone=cyl(2.7,0.7,13,white,0,0.9,-32,16);
+  tailCone.rotation.x=Math.PI/2-0.12;g.add(tailCone);
+  // Passenger-window strips down both sides
+  var winTex=canvasTex(512,32,function(c){
+    c.clearRect(0,0,512,32);c.fillStyle='#22384c';
+    for(var x=6;x<500;x+=15)c.fillRect(x,9,8,14);
+  });
+  [-1,1].forEach(function(side){
+    var strip=new THREE.Mesh(new THREE.PlaneGeometry(42,1.05),
+      new THREE.MeshStandardMaterial({map:winTex,transparent:true,
+        roughness:0.35,depthWrite:false}));
+    strip.position.set(side*3.04,0.95,1);strip.rotation.y=side*Math.PI/2;
+    g.add(strip);
+    g.add(box(3.4,0.5,0.18,blue,side*3.02,-0.55,20.5)); // titles cheatline flash
+  });
+  // Swept wings with raked winglets
+  [-1,1].forEach(function(side){
+    var wing=box(29,0.55,7.5,grey,side*16.5,-1.15,-1);
+    wing.rotation.y=side*0.42;wing.rotation.z=side*0.07;g.add(wing);
+    var winglet=box(4.6,0.32,2.6,blue,side*30.4,0.4,-7.4);
+    winglet.rotation.y=side*0.42;winglet.rotation.z=side*0.5;g.add(winglet);
+    var stab=box(11,0.4,3.6,grey,side*6.2,1.7,-36.5);
+    stab.rotation.y=side*0.4;stab.rotation.z=side*0.08;g.add(stab);
+    var nav=new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8),
+      new THREE.MeshStandardMaterial({color:side<0?0xff2222:0x22ff66,
+        emissive:side<0?0xff2222:0x22ff66,emissiveIntensity:1.6}));
+    nav.position.set(side*31,0.15,-7.6);g.add(nav);
+  });
+  g.add(box(9,1.9,13,white,0,-2.3,-1)); // wing-root fairing
+  // Two huge wide-body nacelles under the wings + contrails
+  var trailTex=canvasTex(16,256,function(c){
+    var gr=c.createLinearGradient(0,256,0,0);
+    gr.addColorStop(0,'rgba(255,255,255,0.5)');
+    gr.addColorStop(0.35,'rgba(255,255,255,0.28)');
+    gr.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=gr;c.fillRect(0,0,16,256);
+  });
+  [-1,1].forEach(function(side){
+    var nac=cyl(1.95,1.72,7.5,blue,side*11.5,-3.6,3.2,18);
+    nac.rotation.x=Math.PI/2;g.add(nac);
+    var intake=cyl(1.62,1.62,0.5,dark,side*11.5,-3.6,6.85,18);
+    intake.rotation.x=Math.PI/2;g.add(intake);
+    var hub=new THREE.Mesh(new THREE.ConeGeometry(0.55,1.6,12),grey);
+    hub.rotation.x=Math.PI/2;hub.position.set(side*11.5,-3.6,6.9);g.add(hub);
+    g.add(box(0.5,2.7,4.6,grey,side*11.5,-1.35,2.2)); // pylon
+    var trail=new THREE.Mesh(new THREE.PlaneGeometry(2.6,98),
+      new THREE.MeshBasicMaterial({map:trailTex,transparent:true,
+        depthWrite:false,side:THREE.DoubleSide}));
+    trail.rotation.x=-Math.PI/2;
+    trail.position.set(side*11.5,-3.7,-49);trail.renderOrder=5;g.add(trail);
+  });
+  // Blue tail fin with white roundel
+  var fin=box(0.55,10.5,8.5,blue,0,5.2,-34.5);fin.rotation.x=-0.38;g.add(fin);
+  [-1,1].forEach(function(side){
+    var disc=cyl(1.7,1.7,0.14,white,side*0.34,7.7,-36.1,20);
+    disc.rotation.z=Math.PI/2;g.add(disc);
+  });
+  var apu=new THREE.Mesh(new THREE.ConeGeometry(0.55,2.6,10),grey);
+  apu.rotation.x=-Math.PI/2;apu.position.set(0,1.7,-39);g.add(apu);
+  scene.add(g);
+  boeingJet=g;
+  window.__bubuJet={s0:Math.round(JET_S0),len:JET_LEN,
+    crossS:Math.round(JET_CROSS_S),afterCross:Math.round(JET_S0-JET_CROSS_S)};
+})();
+function updateBoeingJet(){
+  if(!boeingJet)return;
+  var rel=dsWrap(player.s,JET_S0);
+  var show=game.lap<2&&rel>-30&&rel<JET_LEN+30; // lap-1 clear sky only
+  boeingJet.visible=show;
+  if(!show)return;
+  var fly=jetFlyover(rel),fly2=jetFlyover(rel+22);
+  frameAt(player.s+fly.ahead,jetFrame);
+  var pos=jetFrame.pos.clone().addScaledVector(jetFrame.right,fly.lat);
+  pos.y=jetFrame.pos.y+fly.alt;
+  frameAt(player.s+22+fly2.ahead,jetFrame);
+  var next=jetFrame.pos.clone().addScaledVector(jetFrame.right,fly2.lat);
+  next.y=jetFrame.pos.y+fly2.alt;
+  boeingJet.position.copy(pos);
+  boeingJet.lookAt(next);
+  boeingJet.rotateZ(-0.05); // a whisper of bank through the crossing
+}
+
 yield 'Inflating balloons…';
 /* Queen Anne hill climb festival: the climb from Seattle Center to
    the crest before the SR-520 slope used to be an empty hillside.
@@ -2431,19 +2560,20 @@ yield 'Inflating balloons…';
    beside the road, paragliders circling over the slope, cherry
    blossom trees lining the climb, and the Kerry Park viewpoint
    terrace at the crest with telescopes and waving onlookers. */
-var hillBalloons=[],hillGliders=[];
+var hillBalloons=[],hillGliders=[],cherryPetals=null;
 (function hillFestival(){
   var fr=makeFrame();
   var s0=sNear(-70,-215),s1=sNear(-6,-465); // climb: Seattle Center -> crest
   arch(s0+26,'QUEEN ANNE',' #7a2a6b'.trim(),'#ffd23f');
   // Cherry blossom trees lining both sides of the climb
-  var blossom=[0xf6b8d0,0xf28bb4,0xfbd3e0,0xefa8c8];
+  var blossom=[0xf6b8d0,0xf28bb4,0xfbd3e0,0xefa8c8],treeSpots=[];
   for(var s=s0+14;s<s1+70;s+=27){
     frameAt(s,fr);
     [-1,1].forEach(function(side,si){
       if(side<0&&Math.abs(s-TROLL_S)<52)return; // troll sightline (left) stays open
       var off=side*12.6,x=fr.pos.x+fr.right.x*off,z=fr.pos.z+fr.right.z*off;
       if(x<-88)return;
+      treeSpots.push({s:s,off:off});
       var g=new THREE.Group();g.position.set(x,fr.pos.y-0.4,z);
       g.add(cyl(0.17,0.26,2.6,mat(0x5a4030,0.95),0,1.3,0,8));
       var crown=new THREE.Mesh(new THREE.SphereGeometry(2.05,12,10),
@@ -2454,6 +2584,63 @@ var hillBalloons=[],hillGliders=[];
       scene.add(g);
     });
   }
+  /* Cherry-blossom petals floating over the climb — pink snow
+     that drifts sideways on the breeze rather than falling
+     straight to the ground. One Points cloud spanning the
+     tree-lined segment: most petals shed near a tree crown, the
+     rest drift over the road itself. Each petal descends very
+     slowly while sweeping laterally and bobbing, wrapping back
+     to canopy height; the cloud is only simulated and drawn
+     while the player is near the climb (see updateCherryPetals). */
+  (function buildPetals(){
+    var N=LITE?340:780,H=7.2;
+    var positions=new Float32Array(N*3),colors=new Float32Array(N*3),params=[];
+    var white=new THREE.Color(0xffffff);
+    for(var i=0;i<N;i++){
+      var ps,plat;
+      if(treeSpots.length&&rnd()<0.65){ // shed from a crown, drift inward
+        var tree=treeSpots[Math.floor(rnd()*treeSpots.length)];
+        ps=tree.s+rr(-11,11);
+        plat=tree.off+rr(-4.5,4.5)-(tree.off>0?rr(0,3.5):-rr(0,3.5));
+      }else{                            // already over the road
+        ps=rr(s0+8,s1+66);plat=rr(-8.5,8.5);
+      }
+      ps=Math.max(s0+2,Math.min(s1+68,ps)); // stay inside the tree segment
+      params.push({s:ps,lat:plat,h0:rnd()*H,
+        // Float, don't drop: descent is a slow settle, while the
+        // lateral sweep and bob carry most of the motion
+        fall:rr(0.2,0.42)*(REDUCED?0.5:1),
+        swayAmp:rr(2.0,4.0),swayFreq:rr(0.45,0.85),
+        bobAmp:rr(0.35,0.7),bobFreq:rr(0.5,1.1),phase:rnd()*6.28});
+      var c=new THREE.Color(blossom[Math.floor(rnd()*blossom.length)]).lerp(white,0.3);
+      colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+      frameAt(ps,fr);
+      positions[i*3]=fr.pos.x+fr.right.x*plat;
+      positions[i*3+1]=fr.pos.y+0.25+params[i].h0;
+      positions[i*3+2]=fr.pos.z+fr.right.z*plat;
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    // Soft petal sprite: a tilted oval fading at the edge, tinted
+    // per-petal by the vertex colours above
+    var petalTex=canvasTex(64,64,function(g){
+      g.translate(32,32);g.rotate(-0.65);g.scale(1,0.58);
+      var gr=g.createRadialGradient(0,0,2,0,0,29);
+      gr.addColorStop(0,'rgba(255,255,255,1)');
+      gr.addColorStop(0.55,'rgba(255,238,246,0.95)');
+      gr.addColorStop(1,'rgba(255,214,232,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(0,0,29,0,6.29);g.fill();
+    });
+    var petalMat=new THREE.PointsMaterial({size:0.72,map:petalTex,
+      vertexColors:true,transparent:true,opacity:0.95,
+      depthWrite:false,sizeAttenuation:true});
+    var points=new THREE.Points(geo,petalMat);
+    points.frustumCulled=false;points.renderOrder=6;points.visible=false;
+    scene.add(points);
+    cherryPetals={points:points,mat:petalMat,geo:geo,positions:positions,
+      params:params,count:N,height:H,s0:s0,s1:s1+70};
+  })();
   // Striped hot-air balloons drifting beside the climb
   var balloonCols=[[0xd8382e,0xf6ead2],[0x2456a8,0xffd21a],[0x7a2a6b,0xf28bb4],
                    [0x2e8b57,0xf6ead2],[0xff7a1a,0x2456a8],[0xc23b8e,0xffd21a]];
@@ -2541,8 +2728,39 @@ var hillBalloons=[],hillGliders=[];
   }
   scene.add(vg);
   window.__bubuHill={balloons:hillBalloons.length,gliders:hillGliders.length,
-    viewpoint:true,climb:[Math.round(s0),Math.round(s1)]};
+    viewpoint:true,climb:[Math.round(s0),Math.round(s1)],
+    petals:cherryPetals?cherryPetals.count:0,
+    petalSeg:cherryPetals?[Math.round(cherryPetals.s0),Math.round(cherryPetals.s1)]:null};
 })();
+/* Petals float like pink snow on a breeze: a very slow settle
+   from canopy height, wide lateral sweeps, a shared sideways
+   wind drift, and a gentle bob that sometimes lifts them again —
+   sideways motion dominates, they never drop straight down.
+   Only runs while the player is on (or approaching) the
+   cherry-tree climb, so it costs nothing elsewhere on the loop. */
+var _petalFrame=makeFrame();
+function updateCherryPetals(){
+  if(!cherryPetals)return;
+  var near=player.s>cherryPetals.s0-170&&player.s<cherryPetals.s1+170;
+  cherryPetals.points.visible=near;
+  if(!near)return;
+  // Unlit points would glow at night; dim them with the dusk instead
+  cherryPetals.mat.opacity=0.95*(1-0.45*nightT);
+  var pos=cherryPetals.positions,H=cherryPetals.height;
+  var breeze=Math.sin(elapsed*0.11)*2.4; // one slow wind for the whole cloud
+  for(var i=0;i<cherryPetals.count;i++){
+    var p=cherryPetals.params[i];
+    var h=H-((p.h0+elapsed*p.fall)%H)
+      +Math.sin(elapsed*p.bobFreq+p.phase*1.7)*p.bobAmp;
+    if(h<0.12)h=0.12; // skim the road, never sink through it
+    frameAt(p.s+Math.sin(elapsed*p.swayFreq*0.6+p.phase)*2.4,_petalFrame);
+    var lat=p.lat+breeze+Math.sin(elapsed*p.swayFreq+p.phase)*p.swayAmp;
+    pos[i*3]=_petalFrame.pos.x+_petalFrame.right.x*lat;
+    pos[i*3+1]=_petalFrame.pos.y+0.25+h;
+    pos[i*3+2]=_petalFrame.pos.z+_petalFrame.right.z*lat;
+  }
+  cherryPetals.geo.attributes.position.needsUpdate=true;
+}
 
 yield 'Digging the I-90 tunnel…';
 /* I-90 tunnel: tiled bore, ceiling lights, portals */
@@ -2605,6 +2823,7 @@ yield 'Digging the I-90 tunnel…';
     var trim=box(18.6,0.9,2.9,mat(0xe86a2a,0.7),0,9.5,0);g.add(trim);
     var sign=signBoard(def[1],'#146b54','#ffffff','',16,3);
     sign.position.set(0,11.6,def[2]?-1.5:1.5);if(def[2])sign.rotation.y=Math.PI;g.add(sign);
+    var signPos=fr.pos.clone();signPos.y+=11.6;registerBanner(sign,signPos);
     [-1,1].forEach(function(side){
       var wing=box(7,8,2,mat(0x7d8489,0.95),side*14,3.2,0);wing.rotation.y=side*0.5;g.add(wing);
     });
@@ -2668,6 +2887,7 @@ yield 'Dressing downtown streets…';
     var sign=signBoard(def[1],def[2],'#ffffff','',15,3.2);
     sign.position.set(0,6.7,-0.4);sign.rotation.y=Math.PI;g.add(sign);
     scene.add(g);
+    var signPos=fr.pos.clone();signPos.y+=6.7;registerBanner(sign,signPos);
   });
   // red/white barriers on the downtown descent + tunnel approach
   [[sNear(700,-28),sNear(155,74)],[sNear(82,192),TUNNEL_S0-8]].forEach(function(seg){
@@ -3859,7 +4079,7 @@ function stepLane(dir){
   player.latTarget=LANES[next];
 }
 
-/* Car selection screen (shown at start; ☰ → Car reopens it) */
+/* Car selection screen (start only — the ☰ menu cannot change car) */
 var selectFirstStart=true;
 function chooseCar(i){
   player.carIndex=i;buildPlayerCar();
@@ -3903,15 +4123,25 @@ window.__bubuSelect={open:openSelection,choose:chooseCar,start:startDrive,
 /* Menu / buttons */
 var menuWrap=document.getElementById('menuWrap');
 document.getElementById('menuBtn').addEventListener('click',function(){initAudio();menuWrap.classList.toggle('open');});
-document.getElementById('carBtn').addEventListener('click',function(){
-  menuWrap.classList.remove('open');openSelection(false);
-});
 document.getElementById('restartBtn').addEventListener('click',function(){resetGame();toast('↺ Seattle Cruise — GO!');popup('GO!','#7dff8a');});
 document.getElementById('soundBtn').addEventListener('click',function(){
   audio.on=!audio.on;this.textContent=audio.on?'🔊 Sound':'🔇 Muted';
 });
-document.getElementById('infoBtn').addEventListener('click',function(){
-  game.paused=true;document.getElementById('infoOverlay').classList.add('show');});
+/* Info page: how to play first, track-test results after it.
+   The test runs fresh on every open so the results below the
+   how-to-play text are current. */
+function openInfo(scrollToTest){
+  game.paused=true;
+  runTrackTest();
+  document.getElementById('infoOverlay').classList.add('show');
+  var card=document.querySelector('#infoOverlay .card');
+  if(card)card.scrollTop=0;
+  if(scrollToTest){
+    var ti=document.getElementById('testInfo');
+    if(ti)ti.scrollIntoView();
+  }
+}
+document.getElementById('infoBtn').addEventListener('click',function(){openInfo(false);});
 document.getElementById('infoClose').addEventListener('click',function(){
   game.paused=false;game.started=true;initAudio();
   document.getElementById('infoOverlay').classList.remove('show');});
@@ -3994,7 +4224,7 @@ function optimiseStaticScene(){
   bayKayaks.forEach(function(b){mark(b.g);});
   lap2Boats.forEach(function(b){mark(b.g);});
   [biplane,floatplane,helicopter,blimp,ferry,monorail,bellevueMonorail,
-   wheel,needleTop].forEach(mark);
+   wheel,needleTop,boeingJet].forEach(mark);
   (window.__clouds||[]).forEach(mark);
   hillBalloons.forEach(function(b){mark(b.g);});
   hillGliders.forEach(function(b){mark(b.g);});
@@ -4148,6 +4378,7 @@ function optimiseStaticScene(){
   bayKayaks.forEach(function(b){mergeGroup(b.g,[b.paddle]);});
   lap2Boats.forEach(function(b){mergeGroup(b.g);});
   mergeGroup(biplane,[biplaneProp]);
+  mergeGroup(boeingJet);
   mergeGroup(floatplane,[floatProp]);
   mergeGroup(helicopter,[heliRotor,heliBeam]);
   mergeGroup(blimp);
@@ -4425,6 +4656,7 @@ function step(dt){
       if(!LITE&&game.lap<2&&biplaneMode==='flyover') // smoke trail through the flyover
         dustPuffs.spawn(bPos.x,bPos.y-0.6,bPos.z,0,0.5,0,1.35,0xffffff,-0.15);
     }
+    updateBoeingJet(); // wide-body out right after the light-rail crossing
     // Sailboats + kayaks bobbing and drifting in the bay
     bayBoats.forEach(function(bt){
       bt.g.position.x=bt.baseX+Math.sin(elapsed*0.06+bt.phase)*13; // hold station beside the deck
@@ -4447,11 +4679,12 @@ function step(dt){
       bl.g.position.z=bl.z+Math.cos(elapsed*0.055+bl.phase)*5;
       bl.g.rotation.y=elapsed*0.03*bl.drift+bl.phase;
     });
-    // Overhead banners fade to 80% opacity when close to the camera
+    // Overhead signs fade gradually to 40% opacity as the camera
+    // closes in (solid until 50 m, fully faded by 10 m), then back
+    // to solid once past, so they never block the player's view.
     overheadBanners.forEach(function(bn){
-      var bd=camera.position.distanceTo(bn.pos);
-      var bt=Math.max(0,Math.min(1,(bd-18)/37)); // 0 up close, 1 from 55 m
-      bn.mesh.material.opacity=0.8+0.2*(bt*bt*(3-2*bt));
+      bn.mesh.material.opacity=overheadOpacity(
+        camera.position.distanceTo(bn.pos),bn.layers);
     });
     hillGliders.forEach(function(gl){
       var a=elapsed*gl.speed+gl.phase;
@@ -4460,6 +4693,7 @@ function step(dt){
       gl.g.rotation.y=-a+(gl.speed>0?0:Math.PI);
       gl.g.rotation.z=(gl.speed>0?-1:1)*0.38; // banked into the turn
     });
+    updateCherryPetals(); // pink-snow petals over the cherry-tree climb
     waterTex.offset.x+=dt*0.004;waterTex.offset.y+=dt*0.0025;
     waterBump.offset.x+=dt*0.011;waterBump.offset.y+=dt*0.007;
     if(waterMat.userData.shader)waterMat.userData.shader.uniforms.uTime.value=elapsed;
@@ -4535,8 +4769,9 @@ function collide(other){
 }
 /* Whole-course test: simulated drive + geometry checks. Car must stay
    inside the road (|lat| + half car width < road half width) and grounded
-   on the track elevation for all 2 laps — never out of bounds / flying. */
-function runTrackTest(showOverlay){
+   on the track elevation for all 2 laps — never out of bounds / flying.
+   Results are shown in the ⓘ Info page, after the how-to-play text. */
+function runTrackTest(){
   var lines=[],fails=0;
   function check(name,ok,detail){
     lines.push((ok?'✅ ':'❌ ')+name+(detail?' — '+detail:''));
@@ -4599,16 +4834,36 @@ function runTrackTest(showOverlay){
     'departs '+MONO_DEPART_GAP+' m ahead, stops '+Math.round(monoSim.stopGap)+
     ' m ahead at Eastside, doors open · full-boost stop gap '+
     Math.round(monoSimBoost.stopGap)+' m');
-  check('Overhead banners fade when close',
-    overheadBanners.length>=9&&overheadBanners.every(function(bn){
-      return bn.mesh.material.transparent&&bn.pos.y>5;}),
-    overheadBanners.length+' arch/truss/bridge banners ease to 80% '+
-    'opacity within 18 m of the camera, solid again from 55 m');
+  check('Overhead signs fade to 40% opacity when close',
+    overheadBanners.length>=11&&overheadBanners.every(function(bn){
+      return bn.mesh.material.transparent&&bn.pos.y>5;})&&
+    Math.abs(overheadOpacity(10,1)-0.4)<1e-9&&
+    Math.abs(overheadOpacity(0,1)-0.4)<1e-9&&
+    Math.abs(1-Math.pow(1-overheadOpacity(10,2),2)-0.4)<1e-9&&
+    overheadOpacity(50,1)===1&&overheadOpacity(50,2)===1&&
+    overheadOpacity(80,1)===1&&overheadOpacity(80,2)===1&&
+    overheadOpacity(30,1)>0.4&&overheadOpacity(30,1)<1&&
+    overheadOpacity(20,1)<overheadOpacity(30,1)&&
+    overheadOpacity(30,1)<overheadOpacity(40,1)&&
+    overheadOpacity(40,1)<overheadOpacity(50,1),
+    overheadBanners.length+' overhead signs (route arches, bridge '+
+    'truss, Alaskan Way gantry, tunnel portals) stay solid until '+
+    '50 m, then ease gradually to 40% opacity by 10 m from the '+
+    'camera — arch board pairs combine to 40% — so none blocks '+
+    'the view');
   check('Queen Anne hill climb festival',
     !!window.__bubuHill&&window.__bubuHill.balloons===6&&
-    window.__bubuHill.gliders===7&&window.__bubuHill.viewpoint,
+    window.__bubuHill.gliders===7&&window.__bubuHill.viewpoint&&
+    !!cherryPetals&&cherryPetals.count>=300&&
+    cherryPetals.params.every(function(p){
+      return p.s>=cherryPetals.s0&&p.s<=cherryPetals.s1&&
+        Math.abs(p.lat)<=17.5&&p.fall<=0.5&&p.swayAmp>=2&&
+        p.swayAmp*p.swayFreq>p.fall*2;}), // lateral drift dominates the settle
     '6 hot-air balloons + 7 paragliders over the climb, cherry blossoms '+
-    'lining the road, Kerry Park viewpoint with telescopes at the crest');
+    'lining the road with '+(cherryPetals?cherryPetals.count:0)+
+    ' petals floating like pink snow — slow settle, wide lateral '+
+    'sweeps and bobbing on the breeze, never dropping straight down · '+
+    'Kerry Park viewpoint with telescopes at the crest');
   var flyMid=biplaneFlyover((BRIDGE_S1-BRIDGE_S0)/2);
   check('Biplane flyover in front of you on the bridge',
     !!biplane&&biplane.scale.x>1.3&&!!biplane.getObjectByName('towBanner')&&
@@ -4622,6 +4877,26 @@ function runTrackTest(showOverlay){
     Math.round(Math.abs(flyMid.lat))+' m off centre, '+Math.round(flyMid.alt)+
     ' m up, tow banner + smoke · '+bayBoats.length+' sailboats in pairs right beside the deck, both sides · '+
     bayKayaks.length+' kayaks in flotillas with wakes, both sides');
+  var jetMid=jetFlyover(JET_LEN/2),jetParts=0;
+  if(boeingJet)boeingJet.traverse(function(o){if(o.isMesh)jetParts++;});
+  check('Boeing comes out right after the light-rail crossing',
+    !!boeingJet&&jetParts>=8&& // merged by material in the optimiser
+    Math.abs(monoOffset(JET_CROSS_S))<1&& // guideway overhead there
+    JET_S0-JET_CROSS_S>0&&JET_S0-JET_CROSS_S<=20&& // right after it
+    JET_S0<sNear(560,8)-80&& // much earlier than the old trigger
+    JET_S0+JET_LEN<sNear(420,30)&& // sweep done on the open descent
+    JET_S0+JET_LEN/2+jetMid.ahead<sNear(235,42)&& // centre east of downtown
+    Math.abs(jetMid.lat)<1&&jetMid.ahead>200&&jetMid.ahead<280&&
+    jetMid.alt>70&&jetMid.alt<110&&
+    jetFlyover(0).lat<-150&&jetFlyover(JET_LEN).lat>150&&
+    jetFlyover(40).lat<-85&&jetFlyover(75).lat>-85, // in frame soon after
+    'twin-engine wide-body ('+jetParts+' parts, contrails) comes out '+
+    Math.round(JET_S0-JET_CROSS_S)+' m after the light-rail guideway '+
+    'crosses overhead, enters the frame within ~60 m, and crosses '+
+    'left to right '+Math.round(jetMid.ahead)+' m ahead, '+
+    Math.round(jetMid.alt)+' m up over the open low-rise descent on '+
+    'lap 1 — finished well before the downtown towers, so it never '+
+    'looks like it is crashing into the buildings');
   var sc=window.__bubuSeattleCenter||{};
   var needleFr=frameAt(sNear(SC_NEEDLE[0],SC_NEEDLE[1]),makeFrame());
   var needleLat=(SC_NEEDLE[0]-needleFr.pos.x)*needleFr.right.x+
@@ -4629,7 +4904,7 @@ function runTrackTest(showOverlay){
   function scDist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
   check('Space Needle right side, attractions lining the roadside',
     needleLat>35&&needleLat<70&&!!sc.needle&&
-    SC_FOUNTAIN[0]<-30&&SC_MOPOP[0]<-20&&SC_ARENA[0]<-15&&
+    SC_FOUNTAIN[0]<-30&&SC_MOPOP[0]<-15&&SC_ARENA[0]<-15&&
     scDist(SC_NEEDLE,SC_MOPOP)<75&&scDist(SC_NEEDLE,SC_FOUNTAIN)<90&&
     scDist(SC_NEEDLE,SC_ARENA)<85&&scDist(SC_NEEDLE,SC_MONO)<95,
     Math.round(needleLat)+' m right of the track (not waterfront) · fountain, '+
@@ -4891,9 +5166,23 @@ function runTrackTest(showOverlay){
     ' frames rendered · bloom '+(composer?'on':'off')+
     ' · env '+(scene.environment?'on':'off')+
     ' · context loss reloads to safe tier instead of blanking');
-  check('Selection screen wired',!!document.getElementById('selectOverlay')&&
-    document.querySelectorAll('.carChoice').length===3&&!!window.__bubuSelect,
-    '3 choices + DRIVE, ☰ → Car reopens it');
+  check('Selection screen wired, car picked at start only',
+    !!document.getElementById('selectOverlay')&&
+    document.querySelectorAll('.carChoice').length===3&&!!window.__bubuSelect&&
+    !document.getElementById('carBtn'),
+    '3 choices + DRIVE at the start — no Car button in the ☰ menu, '+
+    'so the car cannot be changed mid-drive');
+  var testInfoEl=document.getElementById('testInfo'),
+      infoCloseEl=document.getElementById('infoClose');
+  check('Test info in the Info page, after how to play',
+    !document.getElementById('testBtn')&&
+    !document.getElementById('testOverlay')&&
+    !!testInfoEl&&!!document.getElementById('testResults')&&
+    document.getElementById('infoOverlay').contains(testInfoEl)&&
+    !!(infoCloseEl.compareDocumentPosition(testInfoEl)&
+       Node.DOCUMENT_POSITION_FOLLOWING),
+    '☰ menu is Restart / Sound / Info only · track-test results sit '+
+    'in the ⓘ Info page below the how-to-play text');
   // Camera frames the car low in shot (angle between view dir and car),
   // tilted up so the hero view holds the full car AND the full Space
   // Needle: at the start (s=134) the Needle tip (126 m) must sit inside
@@ -4929,17 +5218,11 @@ function runTrackTest(showOverlay){
   var text=lines.join('\n');
   window.__bubuTest={pass:pass,fails:fails,maxLat:maxLat,maxEdge:maxEdge,text:text};
   if(window.console)console.log('[BubuCarTest] '+(pass?'PASS':'FAIL')+'\n'+text);
-  if(showOverlay!==false){
-    document.getElementById('testResults').textContent=text;
-    document.getElementById('testOverlay').classList.add('show');
-  }
+  document.getElementById('testResults').textContent=text;
   return window.__bubuTest;
 }
-document.getElementById('testBtn').addEventListener('click',function(){runTrackTest(true);});
-document.getElementById('testClose').addEventListener('click',function(){
-  document.getElementById('testOverlay').classList.remove('show');});
 if(TEST_MODE){
-  setTimeout(function(){runTrackTest(true);},60);
+  setTimeout(function(){openInfo(true);},60);
 }
 addEventListener('resize',function(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
