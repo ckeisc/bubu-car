@@ -615,12 +615,12 @@ function clearOfTrack(x,z,bw,bd,fr){
 }
 /* Seattle Center campus, on the RIGHT (east/inland) side of the
    northbound waterfront straight — the Needle is not on the waterfront.
-   The Needle sits closest to the track; MoPOP, the International
-   Fountain and Climate Pledge Arena stagger behind it to the east, and
-   the monorail beam runs behind them all to its Seattle Center station,
-   so nothing tall stands between the road and the Needle. */
-var SC_NEEDLE=[-18,-252],SC_MOPOP=[26,-214],SC_FOUNTAIN=[10,-182],
-    SC_ARENA=[34,-294],SC_MONO=[60,-230];
+   The attractions line the roadside itself, south to north: the
+   International Fountain, MoPOP, the Needle, then Climate Pledge
+   Arena, each fronting the sidewalk so they read clearly as you pass.
+   Only the monorail beam and its station stay set back to the east. */
+var SC_NEEDLE=[-18,-252],SC_MOPOP=[-18,-216],SC_FOUNTAIN=[-34,-168],
+    SC_ARENA=[-22,-296],SC_MONO=[60,-230];
 function inSeattleCenter(x,z){var dx=(x-14)/96,dz=(z+240)/116;return dx*dx+dz*dz<1;}
 function inNeedleView(x,z){return x>-64&&x<4&&z>-365&&z<90;} // open approach + passing corridor
 /* Bellevue Collection district (east shore): generic office boxes are
@@ -689,7 +689,8 @@ yield 'Planting trees and lamps…';
     frameAt(s,fr);
     [-1,1].forEach(function(side){
       if(rnd()<0.22)return;
-      if(side>0&&Math.abs(s-trollS)<48)return; // keep the Fremont Troll in clear view
+      if(side<0&&Math.abs(s-trollS)<48)return; // keep the Fremont Troll (left) in clear view
+      if(side>0&&fr.pos.x<-55&&fr.pos.z<-145&&fr.pos.z>-340)return; // Seattle Center facades unobstructed
       var off=side*(ROAD_HALF+2.7);
       var tx=fr.pos.x+fr.right.x*off,tz=fr.pos.z+fr.right.z*off;
       if(tx<-86||(tz<-348&&tx>=215&&tx<605)) return; // no trees in the bay; slope + far shore keep theirs
@@ -766,37 +767,29 @@ var needleTop;
   scene.add(g);
 })();
 
-/* Seattle Center campus grounds: oval lawn/plaza east of the track,
-   paths linking the landmarks, entrance + Needle signs, low trees.
-   Kept low and open on the track side so the Needle view stays clear. */
+/* Seattle Center campus grounds: oval lawn/plaza hugging the roadside
+   attractions, a promenade along their fronts, paths linking the
+   landmarks, low trees in the gaps between
+   buildings so nothing blocks the facades from the road. */
 (function seattleCenter(){
-  var campus=cyl(1,1,0.25,mat(0x9aa39b,1),19,0,-242,40);
-  campus.scale.set(63,1,98);campus.receiveShadow=true;scene.add(campus);
-  var lawn=cyl(1,1,0.18,mat(0x6da85c,1),22,0.1,-242,40);
-  lawn.scale.set(52,1,84);lawn.receiveShadow=true;scene.add(lawn);
+  var campus=cyl(1,1,0.25,mat(0x9aa39b,1),-8,0,-225,40);
+  campus.scale.set(50,1,115);campus.receiveShadow=true;scene.add(campus);
+  var lawn=cyl(1,1,0.18,mat(0x6da85c,1),-6,0.1,-225,40);
+  lawn.scale.set(42,1,100);lawn.receiveShadow=true;scene.add(lawn);
   var pathMat=mat(0xcacfc9,1);
   function path(x,z,w,len,ry){
     var m=box(w,0.08,len,pathMat,x,0.23,z);m.rotation.y=ry||0;
     m.receiveShadow=true;scene.add(m);
   }
+  path(-50,-225,5,205,0);                 // roadside promenade past every attraction
+  path(-44,-168,14,4.5,Math.PI/2);        // promenade -> International Fountain
+  path(-22,-234,4.5,37,Math.atan2(-8,36));// MoPOP -> Needle
   path(-28,-252,34,5,Math.PI/2);          // track -> Needle
-  path(-4,-217,4.5,78,Math.atan2(28,70)); // Needle -> International Fountain
-  path(4,-233,4.5,58,Math.atan2(44,38));  // Needle -> MoPOP
-  path(54,-245,5,154,0);                  // north-south promenade
-  function freestandingSign(x,z,ry,text,sub,w,h,signY){
-    var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
-    var sign=signBoard(text,'#0d3a5c','#ffd23f',sub,w,h);
-    sign.position.y=signY;sign.castShadow=true;g.add(sign);
-    [-1,1].forEach(function(side){
-      g.add(cyl(0.22,0.28,signY,mat(0x4a545c,0.6,0.5),side*(w/2-1.6),signY/2,0,8));
-    });
-    scene.add(g);
-  }
-  freestandingSign(-40,-198,-1.12,'SEATTLE','CENTER',17,3.8,4.4);
-  freestandingSign(-36,-252,-1.12,'SPACE NEEDLE','EST. 1962',16,3.4,3.6);
-  // Low campus trees, kept east of the Needle sightline
-  [[-2,-206],[56,-188],[58,-252],[-8,-282],[-6,-318],[64,-318],
-   [-34,-306],[70,-214],[-38,-176],[44,-166],[18,-330],[76,-262]].forEach(function(pt,i){
+  path(-20,-274,4.5,44,0.09);             // Needle -> Climate Pledge Arena
+  // Low campus trees in the gaps between the roadside attractions
+  // and along the east lawn, clear of every facade
+  [[-48,-140],[28,-168],[-48,-184],[24,-214],[28,-190],[-46,-240],
+   [16,-252],[24,-262],[-46,-270],[14,-296],[-44,-326],[20,-330]].forEach(function(pt,i){
     var g=new THREE.Group();g.position.set(pt[0],0,pt[1]);
     g.add(cyl(0.18,0.26,2.2,mat(0x6b4a2f,1),0,1.1,0,7));
     var crown=i%2?new THREE.Mesh(new THREE.ConeGeometry(2.1,5.6,8),mat(0x2e6b3e,0.95))
@@ -812,6 +805,7 @@ var needleTop;
    silver and blue sheets under wavy roof arches, glass entrance west. */
 (function moPOP(){
   var g=new THREE.Group();g.position.set(SC_MOPOP[0],0,SC_MOPOP[1]);
+  g.scale.setScalar(1.35); // scaled up to fill its lot beside the track
   var plinth=box(52,1.2,40,mat(0x4a5054,0.95),0,0.6,0);plinth.receiveShadow=true;g.add(plinth);
   function blob(x,y,z,r,sx,sy,sz,color){
     var m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),
@@ -831,14 +825,12 @@ var needleTop;
   var glass=box(1.2,7.5,20,new THREE.MeshStandardMaterial({color:0x2c5a78,roughness:0.15,metalness:0.6,emissive:0xffca7a,emissiveIntensity:0.25}),-23.5,4.2,0);
   g.add(glass);
   var canopy=box(6,0.5,24,mat(0xb9c4cc,0.4,0.7),-24,8.4,0);canopy.castShadow=true;g.add(canopy);
-  var sign=signBoard('MoPOP','#3d1a54','#ffb0e8','EMP · MUSIC',19,4);
-  sign.position.set(-25.5,11.3,0);sign.rotation.y=-Math.PI/2;g.add(sign);
   scene.add(g);
   if(window.__bubuSeattleCenter)window.__bubuSeattleCenter.builtMoPOP=true;
 })();
 
 /* Climate Pledge Arena: the historic folded-pyramid roof on a glass
-   base, angled corner supports, sign facing the track. */
+   base with angled corner supports. */
 (function climatePledgeArena(){
   var g=new THREE.Group();g.position.set(SC_ARENA[0],0,SC_ARENA[1]);
   var plinth=box(62,1,46,mat(0x8f979c,0.95),0,0.5,0);plinth.receiveShadow=true;g.add(plinth);
@@ -860,8 +852,6 @@ var needleTop;
   });
   g.add(box(0.4,4.2,16,mat(0x1d3448,0.4,0.4),-29.2,2.6,0));        // doors
   var canopy=box(5,0.5,20,mat(0x9fb4a8,0.6,0.3),-31,5,0);canopy.castShadow=true;g.add(canopy);
-  var sign=signBoard('CLIMATE','#0d3a5c','#7fe3ff','PLEDGE ARENA',24,4.6);
-  sign.position.set(-30,9,0);sign.rotation.y=-Math.PI/2;g.add(sign);
   scene.add(g);
   if(window.__bubuSeattleCenter)window.__bubuSeattleCenter.builtArena=true;
 })();
@@ -902,9 +892,6 @@ var wheel;
     var arch=box(3.6,6.5,0.6,mat(0x2c3438,0.7),i*4.9,3.4,8.8);g.add(arch);
     var awn=box(4.2,0.25,2.6,mat(i%2?0xc23b2e:0x2e7d5b,0.85),i*4.9,7.1,9.6);awn.rotation.x=0.35;g.add(awn);
   }
-  var sign=signBoard('PIKE PLACE MARKET','#7a1f16','#ffb03a','PUBLIC MARKET',34,6.4);
-  sign.position.set(0,18.5,4);g.add(sign);
-  [-14,14].forEach(function(x){g.add(cyl(0.4,0.4,9,mat(0x4a4a4a,0.6,0.5),x,15,4,8));});
   var clock=cyl(2.1,2.1,0.5,mat(0xf6f0dc,0.5),0,13.2,8.9,20);clock.rotation.x=Math.PI/2;g.add(clock);
   scene.add(g);
 })();
@@ -934,8 +921,6 @@ var wheel;
     arch.position.set(s*26,15,0);arch.rotation.y=Math.PI/2;arch.castShadow=true;g.add(arch);
     var roofS=box(20,1,52,mat(0xc4d2d8,0.6,0.3),s*26,30,0);roofS.rotation.z=-s*0.18;g.add(roofS);
   });
-  var sign=signBoard('SEATTLE STADIUM','#0d3a5c','#7fe3ff','',30,5.4);
-  sign.position.set(0,20,32.5);g.add(sign);
   scene.add(g);
 })();
 
@@ -956,9 +941,6 @@ var monorail;
     scene.add(cyl(0.24,0.24,5.6,beamMat,68,14.1,SC_MONO[1]+dz,8));
     scene.add(cyl(0.45,0.6,11,beamMat,67.5,5.5,SC_MONO[1]+dz,8));
   });
-  var stationSign=signBoard('SEATTLE CTR','#7a1f16','#ffffff','MONORAIL',20,3.6);
-  stationSign.position.set(63,14.9,SC_MONO[1]);stationSign.rotation.y=-Math.PI/2;
-  scene.add(stationSign);
   monorail=new THREE.Group();
   var bodyM=mat(0xf0f2f4,0.35,0.3);
   var car=box(3.4,3.2,17,bodyM,0,0,0);car.castShadow=true;monorail.add(car);
@@ -1055,8 +1037,6 @@ function simulateMonoStop(ps){ // same profile the tick drives, for the test
     [-19,-6.3,6.3,19].forEach(function(z){g.add(cyl(0.22,0.22,6.2,beamMat,21.6,10.2,z,8));});
     var legH=fr.pos.y+8.3; // legs reach the ground (y=-1.6)
     [-18,0,18].forEach(function(z){g.add(cyl(0.45,0.6,legH,beamMat,20.8,6.7-legH/2,z,8));});
-    var sign=signBoard(def[1],'#0d3a5c','#7fe3ff','LIGHT RAIL',15,3);
-    sign.position.set(19.7,11.4,0);sign.rotation.y=-Math.PI/2;g.add(sign);
     scene.add(g);
   });
   // Double-ended four-car train (symmetric, so shuttle reversals
@@ -1104,14 +1084,15 @@ yield 'Waking the Fremont Troll…';
    Aurora Bridge, emerging from the hillside on the final turn before
    the SR-520 bridge — hair over his right eye, a shiny hubcap for
    his left eye, right hand splayed on the ground, left hand crushing
-   a real (red) Volkswagen Beetle. Scaled up like the other landmarks
-   so he reads clearly from the car, under his own Aurora Bridge deck
-   on the inside (right) of the turn, facing approaching traffic. */
+   a real (red) Volkswagen Beetle. Scaled up big like the other
+   landmarks so he reads clearly from the car, under his own Aurora
+   Bridge deck on the outside (left) of the turn, facing approaching
+   traffic, with the climb's hot-air balloon drifting on the right. */
 (function fremontTroll(){
   var sT=TROLL_S,fr=frameAt(sT,makeFrame());
   var g=new THREE.Group();
-  g.position.set(fr.pos.x+fr.right.x*25,fr.pos.y-2.2,fr.pos.z+fr.right.z*25);
-  g.scale.setScalar(0.94);
+  g.position.set(fr.pos.x-fr.right.x*36,fr.pos.y-2.2,fr.pos.z-fr.right.z*36);
+  g.scale.setScalar(1.35);
   g.rotation.y=Math.atan2(-fr.tan.x,-fr.tan.z); // face the approaching car
   var concTex=canvasTex(256,256,function(c){
     c.fillStyle='#a39e92';c.fillRect(0,0,256,256);
@@ -1160,8 +1141,6 @@ yield 'Waking the Fremont Troll…';
     g.add(box(5.2,1.4,6,deckMat,px,16.2,-7.5));                 // pier cap
   });
   g.add(box(36,9,2.2,mat(0x84898c,0.95),0,4.5,-11));            // abutment wall
-  var auroraSign=signBoard('AURORA BRIDGE','#146b54','#ffffff','FREMONT',18,2.7);
-  auroraSign.position.set(0,15.4,-1.55);g.add(auroraSign);
   // Torso emerging from the mound: shoulders, chest, belly
   blob(0,4.6,-1.2,6.6,1.38,0.98,0.88);
   blob(0,2.4,1.4,5.3,1.18,0.82,0.82);
@@ -1268,16 +1247,9 @@ yield 'Waking the Fremont Troll…';
     });
     g.add(person);
   });
-  // Wooden name sign + Troll Ave street sign, road side
-  var nameSign=signBoard('FREMONT TROLL','#4a3421','#ffd9a3','EST. 1990',12.5,2.9);
-  nameSign.position.set(-8.5,2.55,10.8);nameSign.rotation.y=0.18;nameSign.castShadow=true;g.add(nameSign);
-  [-13.5,-3.5].forEach(function(px){g.add(cyl(0.24,0.3,2.6,mat(0x5a4030,0.95),px,1.3,10.4,8));});
-  var streetSign=signBoard('TROLL AVE N','#146b54','#ffffff','',6.4,1.35);
-  streetSign.position.set(-14.5,4.6,9.2);streetSign.rotation.y=0.35;g.add(streetSign);
-  g.add(cyl(0.13,0.16,4.6,mat(0x4a545c,0.6,0.5),-14.5,2.3,9.2,8));
   scene.add(g);
-  window.__bubuTroll={s:Math.round(sT),offset:25,hubcapEye:true,beetle:true,
-    hairOverEye:true,auroraBridge:true,sign:true,
+  window.__bubuTroll={s:Math.round(sT),offset:-36,scale:1.35,hubcapEye:true,beetle:true,
+    hairOverEye:true,auroraBridge:true,
     beforeBridge:Math.round(BRIDGE_S0-sT)};
 })();
 
@@ -1290,158 +1262,11 @@ yield 'Building Bellevue…';
    tower) and South (W Bellevue), Bellevue Place (Hyatt Regency),
    enclosed skybridges stitching them together, then Bellevue
    Downtown Park with its wide waterfall, reflecting pond, canal
-   promenade and the Piloti gateway sculpture. Signed backdrop
-   towers carry Bellevue employers: T-Mobile (HQ), Microsoft,
-   Amazon and PACCAR (HQ). Local +x faces the road; width runs
+   promenade and the Piloti gateway sculpture, with backdrop
+   towers behind. Local +x faces the road; width runs
    along local z, the direction of travel. */
 (function bellevueDistrict(){
-  var signNames=[],skybridgeCount=0;
-  function reg(name){signNames.push(name);}
-  function logoPlane(w,h,draw){
-    // 512 cap (was 1024): ~22 logo textures at 1024 wide were tens
-    // of MB of GPU + canvas memory for signs read from the road.
-    var cw=512,ch=Math.round(512*h/w);
-    if(ch>512){ch=512;cw=Math.round(512*w/h);}
-    if(ch<64)ch=64;
-    var tex=canvasTex(cw,ch,draw);
-    return new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-      new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,
-        emissiveIntensity:0.36,roughness:0.55}));
-  }
-  function facadeSign(g,name,draw,w,h,x,y,z){
-    var backing=box(0.4,h+0.45,w+0.45,mat(0x23282c,0.8),x-0.24,y,z);g.add(backing);
-    var sign=logoPlane(w,h,draw);
-    sign.position.set(x,y,z);sign.rotation.y=Math.PI/2;g.add(sign);reg(name);
-    return sign;
-  }
-  function fitFont(c,text,maxW,px,family,weight){
-    var size=px;
-    c.font=weight+' '+size+'px '+family;
-    while(c.measureText(text).width>maxW&&size>18){
-      size-=4;c.font=weight+' '+size+'px '+family;
-    }
-    return size;
-  }
-  function textSign(text,sub,bg,fg,family,weight,spacing){
-    return function(c,W,H){
-      c.fillStyle=bg;c.fillRect(0,0,W,H);
-      c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
-      var shown=spacing?text.split('').join('  '):text;
-      fitFont(c,shown,W*0.93,H*(sub?0.5:0.62),family||'Arial',weight||'800');
-      c.fillText(shown,W/2,sub?H*0.38:H*0.53);
-      if(sub){
-        fitFont(c,sub,W*0.9,H*0.3,family||'Arial','700');
-        c.globalAlpha=0.92;c.fillText(sub,W/2,H*0.76);c.globalAlpha=1;
-      }
-    };
-  }
-  /* The Cheesecake Factory: gold Windsor-style serif lettering on
-     dark navy, decorative tile border (its storefront sign). */
-  function cheesecakeDraw(c,W,H){
-    c.fillStyle='#16233f';c.fillRect(0,0,W,H);
-    for(var x=14;x<W;x+=44){ // tile border, top and bottom
-      [16,H-16].forEach(function(y){
-        c.save();c.translate(x,y);c.rotate(Math.PI/4);
-        c.fillStyle='#c96f2e';c.fillRect(-9,-9,18,18);
-        c.fillStyle='#e8c877';c.fillRect(-4.5,-4.5,9,9);c.restore();
-      });
-    }
-    c.fillStyle='#e8c877';c.textAlign='center';c.textBaseline='middle';
-    c.font='700 '+Math.round(H*0.2)+'px Georgia, "Times New Roman", serif';
-    c.fillText('The',W/2,H*0.27);
-    fitFont(c,'Cheesecake Factory',W*0.94,H*0.42,'Georgia, "Times New Roman", serif','800');
-    c.fillText('Cheesecake Factory',W/2,H*0.58);
-    c.font='700 '+Math.round(H*0.13)+'px Arial';
-    c.fillText('R E S T A U R A N T  •  B A K E R Y  •  B A R',W/2,H*0.84);
-  }
-  /* Din Tai Fung: white calligraphic 鼎泰豐 on lacquer red over
-     DIN TAI FUNG — plus the vertical blade version, each character
-     with its romanisation beneath, as on the real sign. */
-  function dinTaiDraw(c,W,H){
-    c.fillStyle='#b3231b';c.fillRect(0,0,W,H);
-    c.strokeStyle='rgba(255,255,255,0.65)';c.lineWidth=4;c.strokeRect(10,10,W-20,H-20);
-    c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';
-    c.font='700 '+Math.round(H*0.52)+'px "Noto Serif TC","Songti TC","Microsoft JhengHei",serif';
-    c.fillText('鼎 泰 豐',W/2,H*0.36);
-    fitFont(c,'D I N   T A I   F U N G',W*0.9,H*0.24,'Georgia, serif','700');
-    c.fillText('D I N   T A I   F U N G',W/2,H*0.78);
-  }
-  function dinTaiBladeDraw(c,W,H){
-    c.fillStyle='#b3231b';c.fillRect(0,0,W,H);
-    c.strokeStyle='rgba(255,255,255,0.65)';c.lineWidth=5;c.strokeRect(12,12,W-24,H-24);
-    c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';
-    var chars=[['鼎','DIN'],['泰','TAI'],['豐','FUNG']];
-    chars.forEach(function(pair,i){
-      var cy=H*(0.18+i*0.32);
-      c.font='700 '+Math.round(W*0.58)+'px "Noto Serif TC","Songti TC","Microsoft JhengHei",serif';
-      c.fillText(pair[0],W/2,cy);
-      c.font='700 '+Math.round(W*0.2)+'px Georgia, serif';
-      c.fillText(pair[1],W/2,cy+W*0.42);
-    });
-  }
-  function appleDraw(c,W,H){
-    c.fillStyle='#0b0b0d';c.fillRect(0,0,W,H);
-    c.fillStyle='#f5f5f7';
-    c.beginPath(); // apple body
-    c.moveTo(W*0.5,H*0.34);
-    c.bezierCurveTo(W*0.42,H*0.22,W*0.24,H*0.24,W*0.2,H*0.42);
-    c.bezierCurveTo(W*0.16,H*0.62,W*0.3,H*0.88,W*0.42,H*0.88);
-    c.bezierCurveTo(W*0.47,H*0.88,W*0.53,H*0.88,W*0.58,H*0.88);
-    c.bezierCurveTo(W*0.7,H*0.88,W*0.84,H*0.62,W*0.8,H*0.42);
-    c.bezierCurveTo(W*0.76,H*0.24,W*0.58,H*0.22,W*0.5,H*0.34);
-    c.fill();
-    c.beginPath(); // bite
-    c.fillStyle='#0b0b0d';
-    c.arc(W*0.82,H*0.48,W*0.13,0,7);c.fill();
-    c.fillStyle='#f5f5f7'; // leaf
-    c.beginPath();
-    c.ellipse(W*0.58,H*0.16,W*0.11,H*0.07,-0.6,0,7);c.fill();
-  }
-  function regalDraw(c,W,H){
-    c.fillStyle='#101d42';c.fillRect(0,0,W,H);
-    c.fillStyle='#e8b13a';c.fillRect(0,H*0.82,W,H*0.06);
-    c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle='#ffffff';
-    fitFont(c,'REGAL',W*0.52,H*0.62,'Arial','900');
-    c.fillText('REGAL',W*0.29,H*0.44);
-    c.fillStyle='#35a7e8';
-    fitFont(c,'IMAX',W*0.4,H*0.62,'Arial','900');
-    c.fillText('IMAX',W*0.76,H*0.44);
-    c.fillStyle='#ffd9a3';c.font='700 '+Math.round(H*0.17)+'px Arial';
-    c.fillText('1 6   S C R E E N S',W/2,H*0.72);
-  }
-  function amazonDraw(c,W,H){
-    c.fillStyle='#131921';c.fillRect(0,0,W,H);
-    c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';
-    fitFont(c,'amazon',W*0.8,H*0.52,'Arial','800');
-    c.fillText('amazon',W/2,H*0.4);
-    c.strokeStyle='#ff9900';c.lineWidth=H*0.07;c.lineCap='round';
-    c.beginPath();c.arc(W/2,H*0.28,W*0.3,Math.PI*0.18,Math.PI*0.82);c.stroke();
-    c.fillStyle='#ff9900'; // smile arrowhead
-    c.beginPath();
-    c.moveTo(W*0.78,H*0.62);c.lineTo(W*0.68,H*0.6);c.lineTo(W*0.74,H*0.74);
-    c.closePath();c.fill();
-  }
-  function microsoftDraw(c,W,H){
-    c.fillStyle='#f2f2f2';c.fillRect(0,0,W,H);
-    var sq=H*0.3,gap=H*0.06,x0=W*0.08,y0=H*0.5-sq-gap/2;
-    c.fillStyle='#f25022';c.fillRect(x0,y0,sq,sq);
-    c.fillStyle='#7fba00';c.fillRect(x0+sq+gap,y0,sq,sq);
-    c.fillStyle='#00a4ef';c.fillRect(x0,y0+sq+gap,sq,sq);
-    c.fillStyle='#ffb900';c.fillRect(x0+sq+gap,y0+sq+gap,sq,sq);
-    c.fillStyle='#5b5b5b';c.textAlign='left';c.textBaseline='middle';
-    fitFont(c,'Microsoft',W*0.62,H*0.44,'"Segoe UI",Arial','600');
-    c.fillText('Microsoft',x0+sq*2+gap*3,H*0.53);
-  }
-  function tmobileDraw(c,W,H){
-    c.fillStyle='#e20074';c.fillRect(0,0,W,H);
-    c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';
-    fitFont(c,'T',W*0.3,H*0.95,'Arial','900');
-    c.fillText('T',W*0.24,H*0.55);
-    c.textAlign='left';
-    fitFont(c,'T-Mobile',W*0.58,H*0.42,'Arial','800');
-    c.fillText('T-Mobile',W*0.4,H*0.53);
-  }
+  var skybridgeCount=0;
   function curtainTex(base,glass,lit){
     return canvasTex(256,512,function(c){
       c.fillStyle=base;c.fillRect(0,0,256,512);
@@ -1557,30 +1382,6 @@ yield 'Building Bellevue…';
   [-11,11].forEach(function(cz){
     square.add(cyl(0.32,0.38,7.2,finMat,28.8,3.6,2+cz,10));
   });
-  facadeSign(square,'NORDSTROM',
-    textSign('NORDSTROM','','#111417','#f5f2ea','Georgia, "Times New Roman", serif','700',true),
-    34,4.6,22.85,11.2,-32);
-  facadeSign(square,'BELLEVUE SQUARE',
-    textSign('BELLEVUE SQUARE','THE BELLEVUE COLLECTION','#20303e','#ffd9a3','Georgia, serif','800'),
-    46,4.9,22.85,11.2,15);
-  facadeSign(square,'Apple',appleDraw,10.5,5.4,22.85,11,47.5);
-  facadeSign(square,"Macy's",
-    textSign("★ macy's",'','#7a1220','#ffffff','Georgia, serif','800'),
-    16,4.4,22.85,7.7,-45);
-  facadeSign(square,'The Cheesecake Factory',cheesecakeDraw,33,5.4,22.85,7.8,-19);
-  facadeSign(square,'JOEY',
-    textSign('JOEY','BELLEVUE','#f2ede2','#23282c','Arial','900',true),
-    13,4.4,22.85,7.7,4);
-  facadeSign(square,'Din Tai Fung',dinTaiDraw,36,5.4,22.85,7.8,31);
-  // Vertical Din Tai Fung blade sign at the mall corner, readable
-  // from both directions of travel
-  [-1,1].forEach(function(dir){
-    var blade=logoPlane(3.4,9.6,dinTaiBladeDraw);
-    blade.position.set(25.6,8.6,51.5+dir*0.22);
-    blade.rotation.y=dir<0?Math.PI:0;square.add(blade);
-  });
-  square.add(box(0.5,10.2,0.5,mat(0x23282c,0.8),25.6,8.6,51.5));
-  reg('Din Tai Fung blade sign');
 
   /* --- Lincoln Square North: Regal IMAX podium + Westin tower --- */
   var lincolnN=complexAt([960,-205],54);
@@ -1588,19 +1389,6 @@ yield 'Building Bellevue…';
   block(lincolnN,42,15,76,0,0.5,0,beigeStone);
   storefront(lincolnN,21.3,68,0,3.6);
   tower(lincolnN,30,34,70,-4,15,-15,glassBlue,0x2c3e4c);
-  facadeSign(lincolnN,'LINCOLN SQUARE',
-    textSign('LINCOLN SQUARE','NORTH','#20303e','#ffd9a3','Georgia, serif','800'),
-    36,4.6,21.85,12.6,-17);
-  facadeSign(lincolnN,'REGAL IMAX',regalDraw,34,6,21.85,11.4,19);
-  facadeSign(lincolnN,'THE WESTIN',
-    textSign('THE WESTIN','BELLEVUE','#1d3448','#ffffff','Georgia, serif','700',true),
-    26,4.4,11.45,79,-15);
-  facadeSign(lincolnN,'Earl’s',
-    textSign('EARL’S','KITCHEN + BAR','#f2ede2','#7a2a22','Arial','900'),
-    17,3.9,21.85,7.6,-24);
-  facadeSign(lincolnN,'STK',
-    textSign('STK','STEAKHOUSE','#14161a','#e8c877','Arial','900',true),
-    14,3.9,21.85,7.6,30);
 
   /* --- Lincoln Square South: W Bellevue tower --- */
   var lincolnS=complexAt([895,-130],56);
@@ -1608,18 +1396,6 @@ yield 'Building Bellevue…';
   block(lincolnS,42,15,74,0,0.5,0,creamStone);
   storefront(lincolnS,21.3,66,0,3.6);
   tower(lincolnS,32,36,82,-5,15,12,glassTeal,0x24404a);
-  facadeSign(lincolnS,'LINCOLN SQUARE',
-    textSign('LINCOLN SQUARE','SOUTH','#20303e','#ffd9a3','Georgia, serif','800'),
-    36,4.6,21.85,12.6,-16);
-  facadeSign(lincolnS,'W Bellevue',
-    textSign('W','BELLEVUE','#14161a','#ffffff','Georgia, serif','900'),
-    13,10.5,11.45,86,12);
-  facadeSign(lincolnS,'ASCEND',
-    textSign('ASCEND','PRIME STEAK & SUSHI','#1d1a24','#e8c877','Georgia, serif','800',true),
-    27,4.2,21.85,7.7,18);
-  facadeSign(lincolnS,'Wild Ginger',
-    textSign('WILD GINGER','','#3d2417','#ffd9a3','Georgia, serif','800'),
-    22,4,21.85,7.7,-20);
 
   /* --- Bellevue Place: Hyatt Regency + glass atrium --- */
   var place=complexAt([835,-90],54);
@@ -1632,15 +1408,6 @@ yield 'Building Bellevue…';
   atrium.scale.set(17,1,24);atrium.rotation.y=Math.PI/4;
   atrium.position.set(2,17,18);atrium.castShadow=true;place.add(atrium);
   tower(place,28,32,60,-5,12,-13,beigeStone,0x6d5b43);
-  facadeSign(place,'BELLEVUE PLACE',
-    textSign('BELLEVUE PLACE','THE BELLEVUE COLLECTION','#20303e','#ffd9a3','Georgia, serif','800'),
-    38,4.6,20.85,10.6,-8);
-  facadeSign(place,'HYATT REGENCY',
-    textSign('HYATT REGENCY','BELLEVUE','#f5f2ea','#20303e','Georgia, serif','700',true),
-    30,5,9.45,64,-13);
-  facadeSign(place,"Daniel's Broiler",
-    textSign('DANIEL’S BROILER','','#2c1a12','#ffd9a3','Georgia, serif','800'),
-    26,3.8,20.85,7.4,20);
 
   /* --- Bellevue Downtown Park: waterfall, canal, Piloti --- */
   var park=complexAt([758,-50],72);
@@ -1723,9 +1490,6 @@ yield 'Building Bellevue…';
     park.add(box(0.3,0.9,3.6,mat(0x8a5a34,0.9),36.3,1.9,bz));
   });
   park.add(box(1.1,3.6,33,granite,36.5,1.8,26));
-  facadeSign(park,'BELLEVUE DOWNTOWN PARK',
-    textSign('DOWNTOWN PARK','BELLEVUE · EST. 1990','#24402e','#ffffff','Georgia, serif','800'),
-    31,3.9,37.15,2.5,26);
 
   /* --- Skybridges stitching the Collection together --- */
   skybridge(anchor(square,8,10.5,52),anchor(lincolnN,8,10.5,-36));
@@ -1733,19 +1497,17 @@ yield 'Building Bellevue…';
   skybridge(anchor(lincolnS,8,10.5,35),anchor(place,8,10,-32));
   skybridge(anchor(place,8,9.5,32),anchor(park,14,8.5,-34));
 
-  /* --- Signed backdrop towers: Bellevue employers --- */
-  function backdrop(point,offset,height,material,name,draw,signW,signH){
+  /* --- Backdrop towers behind the district --- */
+  function backdrop(point,offset,height,material){
     var g=complexAt(point,offset);
     terrace(g,36,42);
     tower(g,32,36,height,0,0.5,0,material,0x333e48);
-    facadeSign(g,name,draw,signW,signH,16.45,height-6.5,0);
     return g;
   }
-  backdrop([978,-258],130,84,glassBlue,'T-Mobile HQ',tmobileDraw,30,8);
-  backdrop([918,-162],134,92,glassTeal,'Microsoft',microsoftDraw,32,7);
-  backdrop([848,-108],128,80,glassBlue,'Amazon',amazonDraw,30,7.5);
-  backdrop([788,-72],132,66,beigeStone,'PACCAR HQ',
-    textSign('PACCAR','BELLEVUE HQ','#123a6b','#ffffff','Arial','900',true),28,6.5);
+  backdrop([978,-258],130,84,glassBlue);
+  backdrop([918,-162],134,92,glassTeal);
+  backdrop([848,-108],128,80,glassBlue);
+  backdrop([788,-72],132,66,beigeStone);
   // Unsigned glass skyline behind the district
   [[1005,-345,150,62],[945,-225,158,74],[880,-150,160,58],
    [815,-95,156,70],[745,-45,150,52]].forEach(function(def,i){
@@ -1754,8 +1516,39 @@ yield 'Building Bellevue…';
     tower(g,30,34,def[3],0,0.5,0,i%2?glassTeal:glassBlue,0x333e48);
   });
 
-  window.__bubuBellevue={signs:signNames,skybridges:skybridgeCount,
-    waterfall:true,piloti:true,collection:true,park:true};
+  /* Bellevue skyline on the LEFT hill: driving down into Bellevue,
+     the district sits on the right, so the left hillside carries the
+     downtown skyline — a layered row of glass and stone towers
+     rising behind the light-rail guideway, lower blocks stepping
+     down the hill in front. */
+  var skylineMats=[glassBlue,glassTeal,creamStone,glassBlue,beigeStone,glassTeal,glassBlue];
+  var skylineCount=0;
+  [[920,-165,-95,58],[875,-120,-110,76],[830,-88,-92,64],
+   [785,-64,-118,88],[735,-40,-98,70],[685,-18,-122,82],
+   [635,0,-105,60]].forEach(function(def,i){
+    var g=complexAt([def[0],def[1]],def[2]);
+    terrace(g,36,42);
+    block(g,32,def[3],38,0,0.5,0,skylineMats[i]);
+    g.add(box(33.6,1.6,39.6,mat(0x333e48,0.7,0.3),0,def[3]+1.2,0)); // crown
+    if(i%2===0) // stepped penthouse on alternate towers
+      block(g,20,7,24,2,def[3]+1.8,0,skylineMats[(i+2)%skylineMats.length]);
+    for(var fz=-16;fz<=16;fz+=6.4) // fins on the road face (local -x)
+      g.add(box(0.4,def[3]*0.94,0.4,finMat,-16.22,def[3]/2+0.5,fz));
+    skylineCount++;
+  });
+  // Lower blocks stepping down the hill in front of the towers
+  [[898,-142,-62,30],[852,-103,-68,24],[760,-52,-60,34],
+   [710,-28,-66,27],[660,-8,-58,22]].forEach(function(def,i){
+    var g=complexAt([def[0],def[1]],def[2]);
+    terrace(g,30,36);
+    block(g,26,def[3],32,0,0.5,0,i%2?beigeStone:glassTeal);
+    g.add(box(27.4,1.3,33.4,mat(0x3c4650,0.7,0.3),0,def[3]+1.05,0));
+    skylineCount++;
+  });
+
+  window.__bubuBellevue={skybridges:skybridgeCount,
+    waterfall:true,piloti:true,collection:true,park:true,
+    skyline:skylineCount};
 })();
 
 yield 'Launching the ferry…';
@@ -1821,36 +1614,6 @@ yield 'Raising Mt. Rainier…';
   }
 })();
 
-yield 'Putting up signs…';
-/* Billboards */
-(function boards(){
-  var defs=[['BUBU CAR','#d8382e','#ffffff','SEATTLE CRUISE'],['COFFEE','#3a2417','#ffd9a3','SEATTLE ROAST'],
-    ['GO MARINERS','#0d3a5c','#7fe3ff',''],['FERRY RIDES','#146b54','#ffffff','ELLIOTT BAY'],
-    ['BOOST!','#1287d8','#ffffff','DOUBLE-TAP'],['SPACE NEEDLE','#e86a2a','#ffffff','EST. 1962']];
-  var fr=makeFrame();
-  defs.forEach(function(d,i){
-    var s=(i+0.5)/defs.length*TRACK_LEN+40;
-    if(inSeg(s,BRIDGE_S0-20,BRIDGE_S1+20))s=BRIDGE_S1+70;
-    if(inSeg(s,MONO_S0,MONO_S1+80))s=MONO_S1+185; // keep Bellevue logos unobstructed
-    if(inSeg(s,TUNNEL_S0-20,TUNNEL_S1+20))s=TUNNEL_S1+60;
-    frameAt(s,fr);
-    var side=i%2?1:-1;
-    if(inSeg(s,MONO_S0-16,MONO_S1+16))side=1; // keep billboards out of the Bellevue monorail corridor
-    var off=side*15.5;
-    var x=fr.pos.x+fr.right.x*off,z=fr.pos.z+fr.right.z*off;
-    if(x<-88){off=15.5;x=fr.pos.x+fr.right.x*off;z=fr.pos.z+fr.right.z*off;}
-    if(inSeattleCenter(x,z)||inNeedleView(x,z)){off=-16; // keep the Needle view open
-      x=fr.pos.x+fr.right.x*off;z=fr.pos.z+fr.right.z*off;}
-    if(!monoPathClear(x,z,11)){off=-off; // never through the light-rail guideway
-      x=fr.pos.x+fr.right.x*off;z=fr.pos.z+fr.right.z*off;}
-    var g=new THREE.Group();g.position.set(x,fr.pos.y,z);
-    g.rotation.y=Math.atan2(fr.pos.x-x,fr.pos.z-z);
-    g.add(cyl(0.35,0.35,8,mat(0x4a545c,0.6,0.5),-4,4,0,8));
-    g.add(cyl(0.35,0.35,8,mat(0x4a545c,0.6,0.5),4,4,0,8));
-    var b=signBoard(d[0],d[1],d[2],d[3],17,4.6);b.position.y=10.4;b.castShadow=true;g.add(b);
-    scene.add(g);
-  });
-})();
 
 yield 'Raising route arches…';
 /* Route arches */
@@ -1884,7 +1647,6 @@ function arch(s,label,bg,fg){
 }
 arch(120,'🏁 SEATTLE CRUISE','#0d3a5c','#ffd23f');
 arch(sNear(128,96),'DOWNTOWN','#146b54','#ffffff');
-arch(sNear(80,175),'STADIUM','#146b54','#ffffff');
 
 yield 'Placing boost pads…';
 /* Nitro pads */
@@ -2067,7 +1829,7 @@ function biplaneFlyover(rel){
   }
   trussPortal(BRIDGE_S0+5,'SR-520');
   trussPortal(BRIDGE_S1-5,'BELLEVUE');
-  // drawspan towers + sign at mid-bridge
+  // drawspan towers at mid-bridge (unsigned)
   var mid=(BRIDGE_S0+BRIDGE_S1)/2;frameAt(mid,fr);
   var g=new THREE.Group();g.position.copy(fr.pos);g.rotation.y=Math.atan2(fr.tan.x,fr.tan.z);
   [-1,1].forEach(function(side){
@@ -2076,10 +1838,9 @@ function biplaneFlyover(rel){
     var win=box(3.3,1.1,3.5,new THREE.MeshStandardMaterial({color:0x1d3448,roughness:0.2,metalness:0.5,emissive:0xffca7a,emissiveIntensity:0.4}),side*(ROAD_HALF+2.4),17.1,0);g.add(win);
   });
   var beam=box((ROAD_HALF+2.4)*2+2.4,1.8,2.2,steel,0,18.6,0);g.add(beam);
-  var sign=signBoard('SR-520 FLOATING BRIDGE','#146b54','#ffffff','',21,3.6);
-  sign.position.set(0,14.6,-1.4);sign.rotation.y=Math.PI;g.add(sign);
+  // No mid-bridge sign: the SR-520 portal at the bridge entry
+  // already says it — a second floating-bridge sign is redundant.
   scene.add(g);
-  var mPos=fr.pos.clone();mPos.y+=14.6;registerBanner(sign,mPos);
   // Sailing boats in the bay on BOTH sides of the bridge, right
   // beside the deck (19-27 m from the centreline, just clear of the
   // pontoons) in pairs every ~168 m, 1.76x (sails ~15 m tall)
@@ -2680,7 +2441,7 @@ var hillBalloons=[],hillGliders=[];
   for(var s=s0+14;s<s1+70;s+=27){
     frameAt(s,fr);
     [-1,1].forEach(function(side,si){
-      if(side>0&&Math.abs(s-TROLL_S)<52)return; // troll sightline stays open
+      if(side<0&&Math.abs(s-TROLL_S)<52)return; // troll sightline (left) stays open
       var off=side*12.6,x=fr.pos.x+fr.right.x*off,z=fr.pos.z+fr.right.z*off;
       if(x<-88)return;
       var g=new THREE.Group();g.position.set(x,fr.pos.y-0.4,z);
@@ -2699,7 +2460,9 @@ var hillBalloons=[],hillGliders=[];
   for(var i=0;i<6;i++){
     var bs=s0+(s1-s0)*(0.08+i*0.17);
     frameAt(bs,fr);
-    var side=i%2?1:-1,lat=side*rr(30,52);
+    var side=i%2?1:-1;
+    if(i===4)side=1; // the balloon at the troll turn drifts right; the troll took the left
+    var lat=side*rr(30,52);
     var g=new THREE.Group();
     var cols=balloonCols[i];
     var env=new THREE.Mesh(new THREE.SphereGeometry(5.2,18,14),mat(cols[0],0.65));
@@ -2758,10 +2521,6 @@ var hillBalloons=[],hillGliders=[];
   vg.add(box(0.35,1.05,17,mat(0x3a464e,0.6,0.5),-6.3,0.65,0));   // railing, road side
   vg.add(box(13,1.05,0.35,mat(0x3a464e,0.6,0.5),0,0.65,-8.3));
   vg.add(box(13,1.05,0.35,mat(0x3a464e,0.6,0.5),0,0.65,8.3));
-  var vsign=signBoard('KERRY PARK','#146b54','#ffffff','VIEWPOINT',11,2.9);
-  vsign.position.set(3.4,4.6,0);vsign.rotation.y=-Math.PI/2;vg.add(vsign);
-  [-4.6,4.6].forEach(function(pz){
-    vg.add(cyl(0.2,0.26,4.6,mat(0x4a545c,0.6,0.5),3.4,2.3,pz,8));});
   [-5.5,0,5.5].forEach(function(tz){ // coin telescopes aimed at the view
     var post=cyl(0.14,0.2,1.25,mat(0x8f979c,0.4,0.8),-5.4,0.75,tz,8);vg.add(post);
     var scope=cyl(0.17,0.23,1.15,mat(0xc8a03a,0.35,0.85),-5.75,1.5,tz,10);
@@ -2862,12 +2621,7 @@ yield 'Dressing downtown streets…';
 /* Downtown street detail: storefronts, neon, traffic lights, gantries, barriers */
 (function streetDetail(){
   var fr=makeFrame();
-  var shopNames=[['☕ COFFEE','#3a2417','#ffd9a3'],['🍣 SUSHI','#7a1f16','#ffffff'],
-    ['📚 BOOKS','#24425c','#bfe6ff'],['🎸 MUSIC','#3d1a54','#ffb0e8'],
-    ['🍩 DONUTS','#8e2455','#ffffff'],['🏨 HOTEL','#0d3a5c','#ffd23f'],
-    ['🍕 PIZZA','#146b54','#ffffff'],['🎭 THEATRE','#5c0d2e','#ffd23f']];
   var downtownS0=sNear(155,74),downtownS1=sNear(76,205);
-  var shopIdx=0;
   for(var s=downtownS0;!LITE&&s<downtownS1;s+=18){
     frameAt(s,fr);
     [-1,1].forEach(function(side){
@@ -2878,8 +2632,6 @@ yield 'Dressing downtown streets…';
       g.rotation.y=Math.atan2(fr.pos.x-x,fr.pos.z-z);
       var awn=box(6.4,0.22,2.2,mat(pick([0xc23b2e,0x2e7d5b,0x2456a8,0xe86a2a]),0.85),0,3.1,0.8);
       awn.rotation.x=0.32;g.add(awn);
-      var def=shopNames[shopIdx++%shopNames.length];
-      var sign=signBoard(def[0],def[1],def[2],'',6.8,1.7);sign.position.set(0,4.6,0.4);g.add(sign);
       var front=box(6.6,3,0.4,new THREE.MeshStandardMaterial({color:0x2c4a5e,roughness:0.2,metalness:0.5,emissive:0xffca7a,emissiveIntensity:0.35}),0,1.5,0.2);
       g.add(front);
       scene.add(g);
@@ -2904,8 +2656,10 @@ yield 'Dressing downtown streets…';
     });
   });
   // freeway sign gantries (Ridge Racer flavour)
-  [[sNear(-60,-332),'SR-520 EAST →','#146b54'],[sNear(128,96),'DOWNTOWN','#146b54'],
-   [sNear(72,225),'I-90 TUNNEL →','#146b54'],[sNear(-70,215),'ALASKAN WAY','#0d3a5c']].forEach(function(def){
+  // No SR-520 EAST or DOWNTOWN gantry (the DOWNTOWN route arch
+  // already marks that spot), and no I-90 TUNNEL gantry — the
+  // tunnel portal itself carries that sign, no overhead duplicate.
+  [[sNear(-70,215),'ALASKAN WAY','#0d3a5c']].forEach(function(def){
     frameAt(def[0],fr);
     var g=new THREE.Group();g.position.copy(fr.pos);g.rotation.y=Math.atan2(fr.tan.x,fr.tan.z);
     var post=mat(0x6d7d84,0.5,0.7);
@@ -3121,6 +2875,7 @@ var birds=[];
 // arcing jets (particle FX on top of a static spray plume)
 var fountain=(function(){
   var g=new THREE.Group();g.position.set(SC_FOUNTAIN[0],0,SC_FOUNTAIN[1]);
+  g.scale.setScalar(1.5); // scaled up to fill its lot beside the track
   var basin=cyl(13,14,1.6,mat(0x9fb4bc,0.8),0,0.8,0,28);
   basin.castShadow=true;basin.receiveShadow=true;g.add(basin);
   var rim=new THREE.Mesh(new THREE.TorusGeometry(13,0.55,8,36),mat(0xd8dde0,0.4,0.7));
@@ -3140,11 +2895,8 @@ var fountain=(function(){
     new THREE.MeshStandardMaterial({color:0xbfeaff,transparent:true,opacity:0.16,
       roughness:0.2,depthWrite:false,side:THREE.DoubleSide}));
   plume.position.y=9.8;g.add(plume);
-  var sign=signBoard('INTERNATIONAL','#0d3a5c','#7fe3ff','FOUNTAIN',16,3.2);
-  sign.position.set(-16,3.4,0);sign.rotation.y=-1.12;g.add(sign);
-  [-5,5].forEach(function(dz){g.add(cyl(0.2,0.26,3.4,mat(0x4a545c,0.6,0.5),-16,1.7,dz,8));});
   scene.add(g);
-  var origin=new THREE.Vector3(SC_FOUNTAIN[0],5.6,SC_FOUNTAIN[1]);
+  var origin=new THREE.Vector3(SC_FOUNTAIN[0],8.4,SC_FOUNTAIN[1]);
   if(LITE)return{geo:null,positions:[],params:[],origin:origin};
   var N=320,geo=new THREE.BufferGeometry(),positions=new Float32Array(N*3),params=[];
   for(var j=0;j<N;j++)params.push({a:rnd()*6.28,sp:rr(3,6.5),up:rr(9,13.5),t:rnd()});
@@ -3314,6 +3066,56 @@ function plateMaterial(text,bg,fg){
     c.fillText(text,w/2,h/2+2);
   });
   return new THREE.MeshStandardMaterial({map:t,roughness:0.5,metalness:0.05});
+}
+/* Hero-car body completion (NSX + P1): explicit rear window glass
+   with frame and C-pillars, roof and rear-deck panels, fender
+   haunches, door panels and a dark interior tub, so neither car
+   reads hollow or missing its rear glass from the driving view.
+   Applied to both the procedural models and the synced GLB cars. */
+function completeHeroBody(g,type,color){
+  var paintM=new THREE.MeshPhysicalMaterial({color:color,roughness:0.16,
+    metalness:0.12,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.1});
+  var glassM=new THREE.MeshPhysicalMaterial({color:0x2e6b8a,roughness:0.06,
+    metalness:0.35,clearcoat:1,envMapIntensity:1.25,
+    emissive:0x16303f,emissiveIntensity:0.55});
+  var frameM=mat(0x101317,0.4,0.5);
+  function panel(w,h,d,m,x,y,z,rx){
+    var p=box(w,h,d,m,x,y,z);if(rx)p.rotation.x=rx;p.castShadow=true;g.add(p);return p;
+  }
+  function haunchP(x,y,z,sx,sy,sz){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),paintM);
+    m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.castShadow=true;g.add(m);
+  }
+  // Dark interior tub under the glass — never a hollow shell
+  panel(1.34,0.55,2.3,mat(0x14181c,0.85),0,0.92,-0.25,0);
+  // Roof panel
+  panel(1.24,0.06,1.05,paintM,0,1.42,-0.45,0.02);
+  // Door / sill panels and front fender haunches complete the sides
+  [-1,1].forEach(function(s){
+    panel(0.07,0.46,1.5,paintM,s*1.03,0.58,0.05,0);
+    haunchP(s*0.86,0.72,1.55,0.30,0.26,0.62);
+  });
+  if(type==='nsx'){
+    // Long rear hatch glass, framed, between yellow C-pillars
+    panel(1.36,0.035,1.16,frameM,0,1.155,-1.66,-0.30);
+    panel(1.26,0.045,1.08,glassM,0,1.175,-1.66,-0.30);
+    [-1,1].forEach(function(s){
+      panel(0.12,0.07,1.12,paintM,s*0.68,1.17,-1.66,-0.30); // C-pillars
+      haunchP(s*0.85,0.86,-1.95,0.28,0.24,0.70);            // rear haunches
+    });
+    panel(1.7,0.06,0.55,paintM,0,1.02,-2.28,-0.06);         // rear deck
+  }else if(type==='p1'){
+    // Rear window glass behind the teardrop canopy, framed
+    panel(1.20,0.035,1.0,frameM,0,1.225,-1.52,-0.40);
+    panel(1.12,0.045,0.92,glassM,0,1.245,-1.52,-0.40);
+    [-1,1].forEach(function(s){
+      panel(0.12,0.07,0.98,paintM,s*0.60,1.24,-1.52,-0.40); // C-pillars
+      haunchP(s*0.86,0.87,-1.85,0.29,0.24,0.72);            // rear haunches
+    });
+    panel(1.56,0.06,0.72,paintM,0,1.07,-2.12,-0.08);        // rear deck
+  }
+  g.userData.rearGlass=true;g.userData.bodyComplete=true;
+  return g;
 }
 function makeCar(type,color,opts){
   opts=opts||{};
@@ -3490,6 +3292,7 @@ function makeCar(type,color,opts){
       g.add(box(0.06,0.05,0.5,chrome,s*1.03,0.44,0.35)); // side sill trim
     });
     mirrorPair(1.08,1.06,0.62,paint);
+    completeHeroBody(g,'nsx',color);
     // louvered engine cover under the hatch glass
     var cover=box(1.3,0.06,0.95,carbon,0,1.08,-1.78);cover.rotation.x=-0.06;g.add(cover);
     for(var li=0;li<4;li++)g.add(box(1.24,0.035,0.09,dark,0,1.115,-2.08+li*0.2));
@@ -3549,8 +3352,9 @@ function makeCar(type,color,opts){
     g.add(box(1.3,0.18,0.08,dark,0,0.34,2.43));
     addWheels(1.5,-1.52,0.9,0.94,0.39,0xd8dde2,0.41,5,0.44);
   }
-  else if(type==='p1'){ // McLaren P1 — black, wing retracted (no spoiler), per reference
+  else if(type==='p1'){ // McLaren P1 — pink, wing retracted (no spoiler)
     g.userData.spoiler='none';
+    carbon=mat(0xc2255c,0.38,0.55); // magenta carbon: pink from behind too
     g.add(profileBody([[-2.4,0.3],[-2.45,0.72],[-2.32,0.91],[-1.5,0.97],[-0.3,0.91],
       [0.9,0.79],[1.9,0.59],[2.44,0.4],[2.46,0.28]],2.08,paint,0.12));
     // teardrop glass canopy + roof snorkel scoop
@@ -3565,9 +3369,10 @@ function makeCar(type,color,opts){
       g.add(box(0.06,0.14,1.7,carbon,s*1.02,0.3,0.15));  // carbon sill
     });
     mirrorPair(1.1,1.08,0.68,carbon);
+    completeHeroBody(g,'p1',color);
     // flush rear deck: centre channel + mesh engine cover, NO wing
     var deck=box(0.94,0.07,1.2,carbon,0,1.1,-1.72);deck.rotation.x=-0.05;g.add(deck);
-    g.add(box(0.8,0.05,0.8,meshMaterial(),0,1.13,-1.62));
+    g.add(box(0.8,0.05,0.8,mat(0xd6336c,0.6,0.3),0,1.13,-1.62)); // pink mesh cover
     var lipP=box(1.74,0.06,0.36,paint,0,1.08,-2.51);lipP.rotation.x=-0.14;g.add(lipP);
     // signature thin LED strip outlining the top of the rear haunches
     [-1,1].forEach(function(s){
@@ -3575,7 +3380,7 @@ function makeCar(type,color,opts){
                 [s*1.02,0.94,-2.64],[s*1.07,0.72,-2.57],[s*1.05,0.56,-2.52]],0.03);
     });
     // open black mesh rear face, centre dual exhausts, yellow plate
-    g.add(box(1.94,0.74,0.1,meshMaterial(),0,0.63,-2.66));
+    g.add(box(1.94,0.74,0.1,mat(0xd6336c,0.6,0.3),0,0.63,-2.66)); // pink mesh rear face
     g.add(box(1.5,0.1,0.06,carbon,0,1.04,-2.68));
     exhaustTip(-0.15,0.86,-2.72,0.09,1,mat(0xb08d5f,0.3,0.95));
     exhaustTip(0.15,0.86,-2.72,0.09,1,mat(0xb08d5f,0.3,0.95));
@@ -3667,7 +3472,7 @@ function makeCar(type,color,opts){
 }
 var CAR_DEFS=[
   {type:'nsx',color:0xf5b800,name:'Honda NSX'}, // factory Spa Yellow Pearl
-  {type:'p1',color:0x30363f,name:'McLaren P1'},
+  {type:'p1',color:0xff5da2,name:'McLaren P1'}, // pink
   {type:'aventador',color:0x1da3e8,name:'Lamborghini Aventador'}
 ];
 
@@ -3704,6 +3509,7 @@ function buildPlayerCar(){
     // GLB itself (verified at load) — no overlay strip needed.
     if(def.type==='nsx')
       g.userData.spoilerLoop=!!(window.__bubuGLB&&window.__bubuGLB.spoilerLoop);
+    if(def.type==='nsx'||def.type==='p1')completeHeroBody(g,def.type,def.color);
     g.userData.seatsRemoved=true;
     g.userData.fromGLB=true;
     var wheels=[];
@@ -3740,7 +3546,7 @@ try{
   var gltfLoader=new THREE.GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
   gltfLoader.load('assets/cars.glb',function(gltf){
-    glbCars={};var tris=0,seatMeshes=0,interiorHidden=0,spoilerLoop=false,nsxPaint=null;
+    glbCars={};var tris=0,seatMeshes=0,interiorHidden=0,spoilerLoop=false,nsxPaint=null,p1Paint=null;
     gltf.scene.children.forEach(function(node){
       glbCars[node.name]=node;
       node.traverse(function(o){
@@ -3756,6 +3562,18 @@ try{
           if(m.name==='paint_nsx'){ // factory Spa Yellow Pearl
             m.color.setHex(0xf5b800);nsxPaint='#'+m.color.getHexString();
           }
+          if(m.name==='paint_p1'){ // pink McLaren P1
+            m.color.setHex(0xff5da2);p1Paint='#'+m.color.getHexString();
+          }
+          if(node.name==='p1'&&(m.name==='carbon'||m.name==='dark'||m.name==='mesh')){
+            // shared materials: clone before tinting so the other
+            // hero cars keep their black carbon; deep magenta makes
+            // the P1 read pink from the driving view
+            var tinted=m.clone();tinted.color.setHex(m.name==='mesh'?0xd6336c:0xc2255c);
+            tinted.map=null;tinted.normalMap=null;tinted.needsUpdate=true; // dark weave texture would swallow the pink
+            if(Array.isArray(o.material))o.material[o.material.indexOf(m)]=tinted;
+            else o.material=tinted;
+          }
           // NSX loop light: a ledRed mesh spanning the full width of
           // the spoiler blade and dropping to the tail band.
           if(node.name==='nsx'&&m.name==='ledRed'&&o.geometry){
@@ -3769,7 +3587,7 @@ try{
     window.__bubuGLB={loaded:true,settled:true,tris:Math.round(tris),
       cars:Object.keys(glbCars),seatsRemoved:seatMeshes===0,
       seatMeshes:seatMeshes,interiorHidden:interiorHidden,
-      spoilerLoop:spoilerLoop,nsxPaint:nsxPaint,playerUsingGLB:false,
+      spoilerLoop:spoilerLoop,nsxPaint:nsxPaint,p1Paint:p1Paint,playerUsingGLB:false,
       swapDeferred:false};
     if(window.__bubuRevealed&&typeof game!=='undefined'&&game&&game.selecting){
       // The loading-screen wait timed out and revealed the procedural
@@ -4809,11 +4627,13 @@ function runTrackTest(showOverlay){
   var needleLat=(SC_NEEDLE[0]-needleFr.pos.x)*needleFr.right.x+
                 (SC_NEEDLE[1]-needleFr.pos.z)*needleFr.right.z;
   function scDist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
-  check('Space Needle right side, in Seattle Center cluster',
+  check('Space Needle right side, attractions lining the roadside',
     needleLat>35&&needleLat<70&&!!sc.needle&&
+    SC_FOUNTAIN[0]<-30&&SC_MOPOP[0]<-20&&SC_ARENA[0]<-15&&
     scDist(SC_NEEDLE,SC_MOPOP)<75&&scDist(SC_NEEDLE,SC_FOUNTAIN)<90&&
     scDist(SC_NEEDLE,SC_ARENA)<85&&scDist(SC_NEEDLE,SC_MONO)<95,
-    Math.round(needleLat)+' m right of the track (not waterfront) · MoPOP '+
+    Math.round(needleLat)+' m right of the track (not waterfront) · fountain, '+
+    'MoPOP and arena fronting the sidewalk · MoPOP '+
     Math.round(scDist(SC_NEEDLE,SC_MOPOP))+' m · fountain '+
     Math.round(scDist(SC_NEEDLE,SC_FOUNTAIN))+' m · arena '+
     Math.round(scDist(SC_NEEDLE,SC_ARENA))+' m · monorail station '+
@@ -4826,29 +4646,19 @@ function runTrackTest(showOverlay){
     cityBuildingSpots.every(function(b){return !inSeattleCenter(b.x,b.z)&&!inNeedleView(b.x,b.z);}),
     'no generic buildings on the campus or in the approach/passing corridor');
   var troll=window.__bubuTroll||{};
-  check('Fremont Troll on final turn before SR-520',
+  check('Fremont Troll left of final turn before SR-520, scaled up',
     troll.hubcapEye&&troll.beetle&&troll.hairOverEye&&troll.auroraBridge&&
-    troll.offset>=24&&troll.beforeBridge>40&&troll.beforeBridge<320,
-    'concrete troll under his Aurora Bridge deck, '+troll.beforeBridge+
-    ' m before the bridge, hair over one eye, hubcap eye, crushing a red Beetle');
-  var bel=window.__bubuBellevue||{},belSigns=(bel.signs||[]).join(' | ');
-  check('Bellevue Collection landmarks + logos',
+    troll.offset<=-30&&troll.scale>=1.3&&
+    troll.beforeBridge>40&&troll.beforeBridge<320,
+    'big concrete troll under his Aurora Bridge deck on the left, '+
+    troll.beforeBridge+' m before the bridge, hair over one eye, '+
+    'hubcap eye, crushing a red Beetle, balloon drifting on the right');
+  var bel=window.__bubuBellevue||{};
+  check('Bellevue Collection landmarks + left-hill skyline',
     bel.collection&&bel.waterfall&&bel.piloti&&bel.skybridges>=4&&
-    belSigns.indexOf('The Cheesecake Factory')>=0&&
-    belSigns.indexOf('Din Tai Fung')>=0&&
-    belSigns.indexOf('BELLEVUE SQUARE')>=0&&
-    belSigns.indexOf('LINCOLN SQUARE')>=0&&
-    belSigns.indexOf('BELLEVUE PLACE')>=0&&
-    belSigns.indexOf('HYATT REGENCY')>=0&&
-    belSigns.indexOf('W Bellevue')>=0&&
-    belSigns.indexOf('REGAL IMAX')>=0&&
-    belSigns.indexOf('NORDSTROM')>=0&&
-    belSigns.indexOf('Apple')>=0&&
-    belSigns.indexOf('BELLEVUE DOWNTOWN PARK')>=0&&
-    belSigns.indexOf('T-Mobile HQ')>=0&&
-    belSigns.indexOf('Microsoft')>=0&&
-    belSigns.indexOf('Amazon')>=0,
-    bel.skybridges+' skybridges · signs: '+belSigns);
+    bel.skyline>=12,
+    bel.skybridges+' skybridges · '+bel.skyline+'-tower skyline on the '+
+    'left hill driving in, no small building signs facing the track');
   check('No generic office boxes left in Bellevue',
     cityBuildingSpots.every(function(b){return !inBellevueDistrict(b.x,b.z);}),
     'designed Bellevue Square / Lincoln Square / Bellevue Place / Downtown Park instead');
@@ -5036,6 +4846,7 @@ function runTrackTest(showOverlay){
     var ok=parts>45&&(m.userData.tail||[]).length>=2&&(m.userData.exhausts||[]).length>=1&&m.userData.wheels.length===4;
     if(d.type==='p1'&&m.userData.spoiler!=='none')ok=false; // P1: no spoiler
     if(d.type==='nsx'&&!m.userData.spoilerLoop)ok=false; // NSX: continuous spoiler light loop
+    if((d.type==='nsx'||d.type==='p1')&&!(m.userData.rearGlass&&m.userData.bodyComplete))ok=false; // rear glass + complete body
     if(!m.userData.seatsRemoved)ok=false; // no seats poking through any roof
     if(!ok)carsOk=false;
     carsDetail.push(d.type+' '+parts+' parts/'+(m.userData.tail||[]).length+' rear lights');
@@ -5046,12 +4857,14 @@ function runTrackTest(showOverlay){
     !!window.__bubuGLB&&(!window.__bubuGLB.loaded||window.__bubuGLB.swapDeferred||
       (window.__bubuGLB.tris>90000&&window.__bubuGLB.playerUsingGLB&&
        window.__bubuGLB.spoilerLoop&&window.__bubuGLB.seatMeshes===0&&
-       window.__bubuGLB.interiorHidden>=3&&window.__bubuGLB.nsxPaint==='#f5b800')),
+       window.__bubuGLB.interiorHidden>=3&&window.__bubuGLB.nsxPaint==='#f5b800'&&
+       window.__bubuGLB.p1Paint==='#ff5da2')),
     window.__bubuGLB.loaded?('viewer GLB decoded and driving: '+
       window.__bubuGLB.tris.toLocaleString()+' tris across 3 cars · NSX '+
       'spoiler brake light is one continuous loop into the tail band · '+
       '0 seat meshes, '+window.__bubuGLB.interiorHidden+
-      ' interior tubs hidden · NSX factory yellow '+window.__bubuGLB.nsxPaint)
+      ' interior tubs hidden · NSX factory yellow '+window.__bubuGLB.nsxPaint+
+      ' · McLaren P1 pink '+window.__bubuGLB.p1Paint+' · NSX/P1 rear glass + complete bodies')
       :'GLB loading async, procedural stand-in until it decodes');
   check('City chunked + culled, not one mega-mesh',
     __cullStats.chunks>40&&__cullStats.mergedMeshes>1200&&

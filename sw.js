@@ -3,8 +3,11 @@
    network-first (so updates reach players); local assets are
    cache-first. No external resources exist — three.js is vendored.
    v1: first publish. v2: new PWA icon (little-planet globe / Burnout-style
-   car) + hero framing (full car + full Space Needle). */
-var CACHE = "bubu-car-v2";
+   car) + hero framing (full car + full Space Needle). v3: screenshot
+   edits — attractions roadside/enlarged, Fremont Troll left and bigger,
+   Bellevue skyline on the left hill, attraction/unreadable signs removed,
+   pink P1, NSX/P1 rear glass + complete bodies, single I-90 sign. */
+var CACHE = "bubu-car-v3";
 var SHELL = [
   "./",
   "./index.html",
