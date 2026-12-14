@@ -11,8 +11,13 @@
    Restart/Sound/Info only with track-test results in the Info page;
    cherry-blossom petal particles on the Queen Anne climb; Boeing
    wide-body flyover right after the light-rail guideway crosses the
-   player track, clearing the downtown towers. */
-var CACHE = "bubu-car-v4";
+   player track, clearing the downtown towers. v5: Boeing 787 sync
+   from the Model Viewer (pylons buried under wings, tail cone on the
+   fuselage top line, tall swept fin + low tailplane, 31° raked-tip
+   wings); flyover is a fixed straight world-space line, no turn/bank,
+   pre-warmed under the loading screen (no appearance pause), climbing
+   150 m → 250 m at ~10° nose-up, 20% faster. */
+var CACHE = "bubu-car-v5";
 var SHELL = [
   "./",
   "./index.html",
