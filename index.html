@@ -94,12 +94,26 @@
   .toggleBtn:active{transform:scale(.96)}
   #gyroStatus{font-size:13px;line-height:1.35;opacity:.9;margin:8px 2px 6px}
   #gyroStatus:empty{display:none}
-  /* Track-test results live in the Info card, below the how-to-play
-     text and its DRIVE button, so closing never means scrolling
-     through the whole test first */
-  #testInfo{margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.22)}
-  #testInfo h3{margin:0 0 2px;font-size:26px;font-weight:900;font-style:italic;color:#ffd23f;text-shadow:0 2px 0 #b3540a}
-  #testInfo h4{margin:0 0 10px;font-size:12px;letter-spacing:.34em;font-weight:700;opacity:.85}
+  /* Testing results and credits live in two expandable accordions
+     in the Info card, below the how-to-play text and its DRIVE
+     button, both closed by default so the page opens short */
+  .infoAcc{margin-top:14px;border:1px solid rgba(255,255,255,.22);border-radius:12px;
+    background:rgba(255,255,255,.05);text-align:left;overflow:hidden}
+  .infoAcc:first-of-type{margin-top:22px}
+  .infoAcc summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+    justify-content:space-between;gap:12px;min-height:52px;padding:13px 16px;
+    font-size:19px;font-weight:900;font-style:italic;color:#ffd23f;
+    text-shadow:0 2px 0 #b3540a;touch-action:manipulation}
+  .infoAcc summary::-webkit-details-marker{display:none}
+  .infoAcc summary:focus-visible{outline:2px solid #8fecff;outline-offset:-2px}
+  .accChevron{flex:0 0 auto;font-size:26px;line-height:1;color:#fff;
+    text-shadow:none;transition:transform .2s}
+  .infoAcc[open] .accChevron{transform:rotate(90deg)}
+  @media (prefers-reduced-motion:reduce){.accChevron{transition:none}}
+  .accBody{padding:2px 16px 14px;border-top:1px solid rgba(255,255,255,.16)}
+  .accBody h4{margin:12px 0 8px;font-size:12px;letter-spacing:.34em;font-weight:700;opacity:.85}
+  .accBody a{color:#8fecff}
+  #creditsInfo .accBody p{font-size:15px}
   #testResults{text-align:left;font-size:13.5px;line-height:1.45;white-space:pre-wrap}
   /* Car selection: live 3D rear view up top, choices along the bottom */
   body.selecting #hud,body.selecting #boostWrap,body.selecting #menuWrap{display:none}
@@ -177,7 +191,7 @@
     <button id="settingsBtn" aria-label="Settings">⚙ Settings</button>
     <button id="infoBtn">ⓘ Info</button>
   </div>
-  <button id="menuBtn" aria-label="Menu">☰</button>
+  <button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
 </div>
 
 <div id="selectOverlay">
@@ -213,18 +227,27 @@
   <div class="card">
     <h1>BUBU CAR</h1><h2>SEATTLE CRUISE</h2>
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
-    <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly!</p>
-    <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20%. Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
+    <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly! Watch for road hazards, too: a disabled vehicle with its hazard flashers on and cones out (it is in a different spot on each lap — on the SR-520 bridge on lap 1, downtown on lap 2), and a true Seattle specialty, a left-lane hugger: always the same white Toyota Prius with a 🐢 turtle floating over it, cruising slowly in the far-left lane and never moving over. Pass it on the right, cleanly, and the risk pays double: +40% boost.</p>
+    <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20% (a clean pass on the white Prius left-lane hugger adds double, 40%). Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
     <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights on the other cars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
-    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer darts erratically across the same spot from right to left instead) → Downtown → Stadium → I-90 Tunnel.</p>
-    <p>Honda NSX 1990 model by <a href="https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d" target="_blank" rel="noopener">Lexyc16 on Sketchfab</a>, licensed CC BY 4.0.</p>
-    <p>McLaren P1 model by <a href="https://sketchfab.com/3d-models/mclaren-p1-purple-c6f5396be6094a66a9fee8ccac3e4a6e" target="_blank" rel="noopener">asimtipsbangla on Sketchfab</a>, licensed CC BY 4.0.</p>
-    <p>Lamborghini Aventador model by <a href="https://sketchfab.com/3d-models/e328d9f5dcfd48bdbe8c73324b52ece3" target="_blank" rel="noopener">Outlaw Games on Sketchfab</a>, licensed CC BY-NC 4.0.</p>
+    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer comes out about five seconds earlier instead, darting erratically across the sky from right to left) → Downtown → Stadium → I-90 Tunnel.</p>
     <button class="cta" id="infoClose">DRIVE!</button>
-    <div id="testInfo">
-      <h3>🧪 TRACK TEST</h3><h4>WHOLE-COURSE CHECK</h4>
-      <p id="testResults"></p>
-    </div>
+    <details class="infoAcc" id="testInfo">
+      <summary><span>🧪 Testing results</span><span class="accChevron" aria-hidden="true">›</span></summary>
+      <div class="accBody">
+        <h4>WHOLE-COURSE CHECK</h4>
+        <p id="testResults"></p>
+      </div>
+    </details>
+    <details class="infoAcc" id="creditsInfo">
+      <summary><span>Credits</span><span class="accChevron" aria-hidden="true">›</span></summary>
+      <div class="accBody">
+        <p>Honda NSX 1990 model by <a href="https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d" target="_blank" rel="noopener">Lexyc16 on Sketchfab</a>, licensed CC BY 4.0.</p>
+        <p>McLaren P1 model by <a href="https://sketchfab.com/3d-models/mclaren-p1-purple-c6f5396be6094a66a9fee8ccac3e4a6e" target="_blank" rel="noopener">asimtipsbangla on Sketchfab</a>, licensed CC BY 4.0.</p>
+        <p>Toyota Prius 2012 model (the left-lane hugger) by <a href="https://sketchfab.com/3d-models/toyota-prius-2012-04eaf6b288cc466785365b7d985e3b29" target="_blank" rel="noopener">Doz3 on Sketchfab</a>, licensed CC BY 4.0.</p>
+        <p>Lamborghini Aventador model by <a href="https://sketchfab.com/3d-models/e328d9f5dcfd48bdbe8c73324b52ece3" target="_blank" rel="noopener">Outlaw Games on Sketchfab</a>, licensed CC BY-NC 4.0.</p>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -3438,9 +3461,15 @@ function updateBoeingJet(){
 }
 
 /* Night-lap UFO: on lap 2 the Boeing's slot is taken by a glowing
-   saucer. Same trigger point (JET_S0, shortly after the light rail
-   would have stopped at Eastside on lap 1) and the same sky
-   corridor ~400 m ahead, but it flies right -> left — entering
+   saucer, but it comes out about 5 seconds earlier than the jet
+   would: its trigger (UFO_S0) sits 153 m upstream of JET_S0, which
+   is 5.0 s of driving at the 30.5 m/s cruise. The whole flight
+   path shifts upstream with the trigger and the path basis is
+   sampled at the UFO's own mid-crossing (not shared with the jet),
+   so the saucer enters the portrait frame at the same screen spot
+   as before, just ~5 s sooner — over the Bellevue hillside instead
+   of past Eastside station. Same sky corridor ~400 m ahead, but
+   it flies right -> left — entering
    from the right where the jet exits — and erratically: layered
    sine wobbles in lateral, altitude and forward surge (bounded,
    so it still enters and leaves off-screen and never pops), a
@@ -3449,16 +3478,26 @@ function updateBoeingJet(){
    past the trigger, like the jet, so boosting just hurries it
    along its darting path. */
 var ufoSaucer=null,ufoLights=null,ufoBeamMat=null,ufoGlowMat=null,ufoLightMats=[];
+var UFO_EARLY=153; // metres upstream of the jet trigger = ~5 s at cruise
+var UFO_S0=JET_S0-UFO_EARLY;
 var UFO_LEN=JET_LEN,UFO_LAT0=270,UFO_LAT1=-145,UFO_ALT=178,UFO_DROP=22;
-var UFO_SHOW_END=JET_SHOW_END; // same visible window as the jet
+var UFO_SHOW_END=JET_SHOW_END; // same visible window length as the jet
 var ufoOrigin=new THREE.Vector3(),ufoVel=new THREE.Vector3();
+var ufoTan=new THREE.Vector3(),ufoRight=new THREE.Vector3();
 (function ufoPath(){
-  var trig=frameAt(JET_S0,makeFrame());
-  ufoOrigin.copy(trig.pos).addScaledVector(jetTan,JET_AHEAD)
-    .addScaledVector(jetRight,UFO_LAT0);
+  /* Basis sampled once at the UFO's own mid-crossing: the track is
+     still swinging through the Bellevue turn at the earlier
+     trigger, so reusing the jet's basis would push the saucer's
+     screen entry ~80 m later and eat half the 5 s head start. */
+  var ref=frameAt(UFO_S0+UFO_LEN/2,makeFrame());
+  ufoTan.copy(ref.tan);ufoTan.y=0;ufoTan.normalize();
+  ufoRight.copy(ref.right);ufoRight.y=0;ufoRight.normalize();
+  var trig=frameAt(UFO_S0,makeFrame());
+  ufoOrigin.copy(trig.pos).addScaledVector(ufoTan,JET_AHEAD)
+    .addScaledVector(ufoRight,UFO_LAT0);
   ufoOrigin.y=UFO_ALT;
-  ufoVel.copy(jetTan).multiplyScalar(JET_FWD)
-    .addScaledVector(jetRight,(UFO_LAT1-UFO_LAT0)/UFO_LEN);
+  ufoVel.copy(ufoTan).multiplyScalar(JET_FWD)
+    .addScaledVector(ufoRight,(UFO_LAT1-UFO_LAT0)/UFO_LEN);
   ufoVel.y=-UFO_DROP/UFO_LEN; // gentle overall descent, wobble on top
 })();
 function ufoWobble(rel){
@@ -3469,7 +3508,7 @@ function ufoWobble(rel){
 function ufoPosAt(rel,out){
   var w=ufoWobble(rel);
   out.copy(ufoOrigin).addScaledVector(ufoVel,rel)
-    .addScaledVector(jetRight,w.lat).addScaledVector(jetTan,w.ahead);
+    .addScaledVector(ufoRight,w.lat).addScaledVector(ufoTan,w.ahead);
   out.y+=w.alt;
   return out;
 }
@@ -3547,13 +3586,14 @@ function ufoFlyover(rel){
   scene.add(g);
   ufoSaucer=g;
   if(window.__bubuLap2)window.__bubuLap2.aircraft.push('ufo saucer');
-  window.__bubuUfo={triggerS:Math.round(JET_S0),sameTriggerAsJet:true,
+  window.__bubuUfo={triggerS:Math.round(UFO_S0),jetTriggerS:Math.round(JET_S0),
+    earlyMetres:UFO_EARLY,earlySeconds:Math.round(UFO_EARLY/30.5*10)/10,
     lap:2,direction:'right-to-left',lat0:UFO_LAT0,lat1:UFO_LAT1,
     alt:UFO_ALT,erratic:true,wobbleLat:24,wobbleAlt:21,prewarmed:false};
 })();
 function updateUfo(){
   if(!ufoSaucer)return;
-  var rel=dsWrap(player.s,JET_S0); // same trigger point as the Boeing
+  var rel=dsWrap(player.s,UFO_S0); // ~5 s before the Boeing's trigger
   var show=game.lap>=2&&rel>-45&&rel<UFO_SHOW_END; // night lap only
   ufoSaucer.visible=show;
   if(!show)return;
@@ -4350,6 +4390,49 @@ function completeHeroBody(g,type,color){
   g.userData.rearGlass=true;g.userData.bodyComplete=true;
   return g;
 }
+/* Headlights for the other cars (the player's car has a real
+   SpotLight instead): twin fresnel-softened beam cones from the
+   lenses down to the road, one shared lit pool ahead of the nose,
+   and a small glow sprite at each lens. Simulated like the street
+   lamps — 15 real spotlights would sink the phone — with shared
+   geometry/materials across every car, faded in from dusk by
+   applyNight (and in the tunnel by updateFX), invisible by day.
+   Transparent, so the static optimiser's mergeGroup leaves them
+   alone. Shared by makeCar and the Prius hugger GLB swap. */
+function addTrafficHeadlights(g,lensY,lensZ){
+  if(!trafficBeamMat){
+    trafficBeamGeo=shaftConeGeo(2.3,10.8,12,1.5,0.04);
+    trafficPoolGeo=headlightPoolGeo();
+    trafficBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff0c8,
+      vertexColors:true,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,
+      side:THREE.DoubleSide}));
+    trafficPoolMat=new THREE.MeshBasicMaterial({color:0xffeec4,
+      vertexColors:true,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,
+      side:THREE.DoubleSide});
+    trafficBeamMat.visible=false;trafficPoolMat.visible=false;
+    trafficHeadlightMats.push({mat:trafficBeamMat,base:0.2});
+    trafficHeadlightMats.push({mat:trafficPoolMat,base:0.52});
+  }
+  [-0.68,0.68].forEach(function(x){
+    var apex=new THREE.Vector3(x,lensY,lensZ);
+    var target=new THREE.Vector3(x*1.32,0.08,lensZ+10.8);
+    var beam=new THREE.Mesh(trafficBeamGeo,trafficBeamMat);
+    beam.position.addVectors(apex,target).multiplyScalar(0.5);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+      apex.clone().sub(target).normalize());
+    beam.name='traffic-headlight-beam';beam.renderOrder=6;g.add(beam);
+    var glow=sourceBloom(0xfff2cc,1.5);
+    glow.position.set(x,lensY,lensZ+0.18);
+    glow.material.visible=false;g.add(glow);
+    trafficHeadlightMats.push({mat:glow.material,base:0.5});
+  });
+  var hlPool=new THREE.Mesh(trafficPoolGeo,trafficPoolMat);
+  hlPool.position.set(0,0.07,lensZ-0.2);
+  hlPool.name='traffic-headlight-pool';hlPool.renderOrder=6;g.add(hlPool);
+  g.userData.headlightBeams=2;g.userData.headlightPool=true;
+}
 function makeCar(type,color,opts){
   opts=opts||{};
   var g=new THREE.Group();
@@ -4632,6 +4715,32 @@ function makeCar(type,color,opts){
     g.add(box(2.0,0.13,0.5,carbon,0,0.2,2.34));
     addWheels(1.5,-1.52,0.92,0.96,0.4,0x5a4630,0.43,5,0.46);
   }
+  else if(type==='hatch'){ // everyday hatchback wagon (the hazard cars)
+    g.add(profileBody([[-2.35,0.28],[-2.38,0.95],[-1.9,1.02],[0.6,0.98],
+      [1.7,0.82],[2.35,0.62],[2.4,0.3]],1.92,paint,0.09));
+    // tall glass cabin + painted roof, so it reads as a family wagon
+    // among the low sports-car traffic
+    g.add(profileBody([[-2.05,0.98],[-1.85,1.5],[-0.9,1.6],[0.35,1.56],
+      [1.05,1.02],[0.9,0.96],[-1.9,0.94]],1.66,glass,0.06));
+    var roofH=box(1.58,0.07,2.0,paint,0,1.62,-0.55);roofH.rotation.x=0.015;g.add(roofH);
+    [-1,1].forEach(function(s){
+      g.add(box(0.09,0.62,0.12,paint,s*0.84,1.28,-1.92)); // rear pillars
+      g.add(box(0.09,0.55,0.12,paint,s*0.84,1.3,0.78));   // front pillars
+      g.add(box(0.06,0.05,1.9,chrome,s*0.55,1.7,-0.55));  // roof rails
+      g.add(box(0.05,0.16,3.4,dark,s*0.97,0.42,-0.1));    // side trim
+      g.add(box(0.28,0.15,0.1,paint,s*1.05,1.12,0.82));   // mirrors
+      // tall vertical tail lights framing the hatch
+      tailPush(box(0.2,0.62,0.08,redLens,s*0.8,0.98,-2.4));
+    });
+    g.add(box(1.5,0.5,0.06,glass,0,1.28,-2.14));          // rear window
+    g.add(box(1.94,0.3,0.14,dark,0,0.34,-2.36));          // rear bumper
+    g.add(box(1.94,0.28,0.14,dark,0,0.36,2.36));          // front bumper
+    g.add(box(1.1,0.22,0.08,dark,0,0.62,2.4));            // grille
+    plate(0,0.62,-2.45,0.72,0.22,opts.plate||'BUBU','#f4f6f8','#1a3a6b');
+    lights(0.68,2.38,0.7,-2.42,false);
+    exhausts(-2.46,0.28);
+    addWheels(1.45,-1.45,0.88,0.88,0.38,0x9aa1a8);
+  }
   else{ // Lamborghini Aventador S Roadster — blue, open top, per reference
     g.userData.spoiler='deck lip';
     g.add(profileBody([[-2.42,0.3],[-2.47,0.85],[-2.35,0.97],[-1.4,0.99],[-0.2,0.89],
@@ -4685,50 +4794,10 @@ function makeCar(type,color,opts){
     g.add(box(2.02,0.12,0.46,carbon,0,0.2,2.36));
     addWheels(1.52,-1.52,0.94,0.98,0.4,0xe2e7ec,0.43,10,0.46);
   }
-  /* Headlights for the other cars (the player's car has a real
-     SpotLight instead): twin fresnel-softened beam cones from
-     the lenses down to the road, one shared lit pool ahead of
-     the nose, and a small glow sprite at each lens. Simulated
-     like the street lamps — 15 real spotlights would sink the
-     phone — with shared geometry/materials across every car,
-     faded in from dusk by applyNight (and in the tunnel by
-     updateFX), invisible by day. Transparent, so the static
-     optimiser's mergeGroup leaves them alone. */
   if(!opts.player){
-    if(!trafficBeamMat){
-      trafficBeamGeo=shaftConeGeo(2.3,10.8,12,1.5,0.04);
-      trafficPoolGeo=headlightPoolGeo();
-      trafficBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff0c8,
-        vertexColors:true,transparent:true,opacity:0,
-        blending:THREE.AdditiveBlending,depthWrite:false,
-        side:THREE.DoubleSide}));
-      trafficPoolMat=new THREE.MeshBasicMaterial({color:0xffeec4,
-        vertexColors:true,transparent:true,opacity:0,
-        blending:THREE.AdditiveBlending,depthWrite:false,
-        side:THREE.DoubleSide});
-      trafficBeamMat.visible=false;trafficPoolMat.visible=false;
-      trafficHeadlightMats.push({mat:trafficBeamMat,base:0.2});
-      trafficHeadlightMats.push({mat:trafficPoolMat,base:0.52});
-    }
-    var lensY=type==='gt3'?0.72:(type==='countach'?0.44:0.52);
-    var lensZ=type==='gt3'?2.28:(type==='countach'?2.42:2.4);
-    [-0.68,0.68].forEach(function(x){
-      var apex=new THREE.Vector3(x,lensY,lensZ);
-      var target=new THREE.Vector3(x*1.32,0.08,lensZ+10.8);
-      var beam=new THREE.Mesh(trafficBeamGeo,trafficBeamMat);
-      beam.position.addVectors(apex,target).multiplyScalar(0.5);
-      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
-        apex.clone().sub(target).normalize());
-      beam.name='traffic-headlight-beam';beam.renderOrder=6;g.add(beam);
-      var glow=sourceBloom(0xfff2cc,1.5);
-      glow.position.set(x,lensY,lensZ+0.18);
-      glow.material.visible=false;g.add(glow);
-      trafficHeadlightMats.push({mat:glow.material,base:0.5});
-    });
-    var hlPool=new THREE.Mesh(trafficPoolGeo,trafficPoolMat);
-    hlPool.position.set(0,0.07,lensZ-0.2);
-    hlPool.name='traffic-headlight-pool';hlPool.renderOrder=6;g.add(hlPool);
-    g.userData.headlightBeams=2;g.userData.headlightPool=true;
+    var lensY=type==='gt3'?0.72:(type==='countach'?0.44:(type==='hatch'?0.68:0.52));
+    var lensZ=type==='gt3'?2.28:(type==='countach'?2.42:(type==='hatch'?2.38:2.4));
+    addTrafficHeadlights(g,lensY,lensZ);
   }
   // soft blob shadow to ground the car
   var blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.4),
@@ -5161,7 +5230,173 @@ var traffic=[];
     scene.add(car.mesh);traffic.push(car);
   }
 })();
-var otherCars=cruisers.concat(traffic);
+/* Road hazards (see updateOtherCar for their behaviour):
+   - One disabled vehicle per lap, in the right lane, in a DIFFERENT
+     spot each lap: mid SR-520 bridge on lap 1, downtown on lap 2
+     (moved at the lap change, when both spots are far from the
+     player, so it never pops in or out of view). Hood up, steam,
+     amber hazard flashers blinking, cones tapering behind it.
+   - One left-lane hugger, a Seattle specialty: always the same
+     white Toyota Prius (the sourced GLB below) with a turtle icon
+     floating over it, cruising slowly in the far-left lane for the
+     whole game and NEVER switches lanes or makes room — you pass
+     it on the right, and a clean pass pays double boost (+40%).
+   Both are in otherCars so collision, car-following, lane-free
+   checks, headlights and the scene optimiser treat them like any
+   other car; only their driving behaviour is special. */
+var DISABLED_S=[BRIDGE_S0+330,sNear(102,120)]; // lap 1 bridge, lap 2 downtown
+var HUGGER_S0=700,HUGGER_SPEED=10.5; // ~27 mph, far slower than traffic
+var disabledCar={name:'Disabled vehicle',hazard:'disabled',
+  s:DISABLED_S[0],lat:4.4,latTarget:4.4,speed:0,base:0,yawVis:-0.05,
+  mesh:makeCar('hatch',0x4a7a8a,{plate:'HELP'}),frame:makeFrame(),
+  laneT:9,prevDs:0,passPending:false,passTainted:false,passMinLat:1e9,
+  warned:false,cones:0,flasherMat:null,flasherGlows:[]};
+(function dressDisabled(){
+  var g=disabledCar.mesh;
+  // Open hood over a dark engine bay (hinged at the windshield)
+  g.add(box(1.45,0.3,1.15,mat(0x1c2126,0.85),0,0.86,1.62));
+  var hood=new THREE.Group();hood.position.set(0,1.0,1.02);hood.rotation.x=-0.85;
+  var hoodPanel=box(1.5,0.06,1.25,mat(0x4a7a8a,0.35,0.3),0,0,0.62);
+  hoodPanel.castShadow=true;hood.add(hoodPanel);g.add(hood);
+  // Amber hazard flashers, front and rear corners, with glow sprites
+  var fm=new THREE.MeshStandardMaterial({color:0xffa018,emissive:0xff8c00,
+    emissiveIntensity:2.2,roughness:0.35});
+  disabledCar.flasherMat=fm;
+  [-1,1].forEach(function(s){
+    [[s*0.84,0.72,2.42],[s*0.84,0.72,-2.44]].forEach(function(p){
+      var f=box(0.24,0.18,0.08,fm,p[0],p[1],p[2]);f.name='hazard-flasher';g.add(f);
+    });
+    var glow=sourceBloom(0xffa018,1.7);glow.position.set(s*0.84,0.78,-2.6);
+    g.add(glow);disabledCar.flasherGlows.push(glow.material);
+  });
+  // Cones tapering behind it toward the centre lane, guiding the
+  // merge (local +x is the car's left, toward the centre lane)
+  var coneMat=mat(0xe8641c,0.6),bandMat=mat(0xf4f6f8,0.5);
+  [[0.9,-5.5],[1.6,-9.5],[2.3,-13.5],[3.0,-17.5]].forEach(function(p){
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.9,14),coneMat);
+    cone.position.set(p[0],0.45,p[1]);cone.castShadow=true;g.add(cone);
+    var band=cyl(0.21,0.26,0.2,bandMat,p[0],0.48,p[1],14);g.add(band);
+    g.add(box(0.62,0.06,0.62,coneMat,p[0],0.03,p[1]));
+    disabledCar.cones++;
+  });
+  g.userData.hazard='disabled';
+})();
+scene.add(disabledCar.mesh);
+var huggerCar={name:'Left-lane hugger',hazard:'hugger',
+  s:HUGGER_S0,lat:-4.4,latTarget:-4.4,speed:HUGGER_SPEED,base:HUGGER_SPEED,
+  // White hatch stand-in until the Prius GLB decodes (and the
+  // fallback if it ever fails): same colour and silhouette family,
+  // so the hugger reads as the same car either way.
+  mesh:makeCar('hatch',0xf4f6f8,{plate:'HUGR'}),frame:makeFrame(),
+  laneT:9,prevDs:0,passPending:false,passTainted:false,passMinLat:1e9,
+  turtle:null,chevron:null};
+/* Floating icon sprite (always faces the camera): the turtle over
+   the hugger and the pass-on-the-right chevrons beside it. Drawn
+   on canvas so they stay crisp at any distance. */
+function huggerIconSprite(draw,scale){
+  var tex=canvasTex(256,256,draw);
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,
+    transparent:true,depthWrite:false}));
+  spr.scale.set(scale,scale,1);spr.renderOrder=7;
+  return spr;
+}
+/* The hugger's tells, re-applied after the GLB swap: PASS ME
+   sticker for whoever is stuck behind it, a big bobbing turtle
+   icon over the roof (slow / distracted driver — no music notes,
+   and no bounding circle around the turtle, just a soft shadow
+   so it reads against sky and night alike), and pulsing chevrons
+   on its centre-lane side pointing the way past (local -x is
+   toward the centre lane for a car in the left lane; the sprite
+   itself always faces the player, so the chevrons read as
+   "go right" from the driving view). */
+function dressHugger(){
+  var g=huggerCar.mesh;
+  var sticker=box(1.0,0.24,0.03,
+    plateMaterial('PASS ME \u2192','#ffffff','#146b54'),0,0.62,-2.45);
+  sticker.name='hugger-sticker';g.add(sticker);
+  var turtle=huggerIconSprite(function(c){
+    c.shadowColor='rgba(6,24,38,0.55)';c.shadowBlur=18;c.shadowOffsetY=6;
+    c.font='196px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillText('\ud83d\udc22',128,134);
+  },1.9);
+  turtle.name='hugger-turtle';turtle.position.set(0,2.85,-0.3);
+  g.add(turtle);huggerCar.turtle=turtle;
+  var chevron=huggerIconSprite(function(c){
+    c.font='900 170px Arial';c.textAlign='center';c.textBaseline='middle';
+    c.lineWidth=22;c.strokeStyle='rgba(6,24,38,0.85)';
+    c.strokeText('\u00bb',128,134);
+    c.fillStyle='#8fecff';c.fillText('\u00bb',128,134);
+  },1.5);
+  chevron.name='hugger-chevron';chevron.position.set(-2.45,1.45,-1.1);
+  g.add(chevron);huggerCar.chevron=chevron;
+  g.userData.hazard='hugger';
+}
+dressHugger();
+scene.add(huggerCar.mesh);
+/* The hugger is always the same car: the Toyota Prius 2012 by
+   Doz3 on Sketchfab (CC BY 4.0, credited in Info), the ~20k-tri
+   original from the GLB Model Viewer (assets/prius2012-orig.glb,
+   19,068 tris, byte-identical to the viewer's copy). Its body
+   paint (Color.002, a muted teal grey-green in the source) is
+   repainted white at load; the GLB itself is untouched and no
+   other material needs an override (all 17 have metalness 0).
+   The model's nose is -Z (mirrors at the -Z third, tail lights
+   at +Z), so it is rotated 180 degrees to the game's front +Z,
+   then normalized to traffic-car size: 4.7 m long, centred,
+   wheels on y=0. The swap replaces the stand-in's children in
+   place — huggerCar.mesh itself (and its placeCar transform,
+   headlight kit, blob shadow and tells) carries over. */
+window.__bubuPrius={settled:false,loaded:false};
+try{
+  var priusDraco=new THREE.DRACOLoader();
+  priusDraco.setDecoderPath('assets/draco/');
+  var priusLoader=new THREE.GLTFLoader();
+  priusLoader.setDRACOLoader(priusDraco);
+  priusLoader.load('assets/prius2012-orig.glb',function(gltf){
+    var model=gltf.scene,tris=0,paint=null;
+    model.traverse(function(o){
+      if(!o.isMesh)return;
+      o.castShadow=true;
+      if(o.geometry&&o.geometry.index)tris+=o.geometry.index.count/3;
+      var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+      mats.forEach(function(m){
+        if(m.name==='Color.002'){ // body paint -> white
+          m.color.setHex(0xf4f6f8);m.roughness=0.32;
+          paint='#'+m.color.getHexString();
+        }
+        if('envMapIntensity' in m)m.envMapIntensity=0.8;
+        if('transmission' in m&&m.transmission>0){m.transmission=0;m.needsUpdate=true;}
+      });
+    });
+    model.rotation.y=Math.PI; // model front -Z -> game front +Z
+    var box=new THREE.Box3().setFromObject(model,true); // exact per-vertex box
+    var size=box.getSize(new THREE.Vector3());
+    var centre=box.getCenter(new THREE.Vector3());
+    var scale=4.7/size.z; // traffic-car length, centred, wheels on y=0
+    model.scale.setScalar(scale);
+    model.position.set(-centre.x*scale,-box.min.y*scale,-centre.z*scale);
+    var g=huggerCar.mesh;
+    while(g.children.length)g.remove(g.children[0]);
+    g.add(model);
+    var blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.4),
+      new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
+    blob.rotation.x=-Math.PI/2;blob.position.y=0.045;g.add(blob);
+    addTrafficHeadlights(g,0.62,2.2); // night beams, like all traffic
+    g.userData.wheels=[];g.userData.flames=[]; // joined meshes, no spin
+    g.userData.type='prius';g.userData.prius=true;
+    dressHugger(); // sticker + turtle + chevrons back on
+    window.__bubuPrius={settled:true,loaded:true,
+      tris:Math.round(tris),paint:paint,length:size.z*scale};
+  },undefined,function(err){
+    window.__bubuPrius={settled:true,loaded:false,
+      error:String(err&&err.message||err)};
+  });
+}catch(e){
+  window.__bubuPrius={settled:true,loaded:false,error:String(e&&e.message||e)};
+}
+var hazardCars=[disabledCar,huggerCar];
+var otherCars=cruisers.concat(traffic,hazardCars);
 
 // Is a lane clear of other (visible) cars, with room ahead and behind?
 function laneFree(car,lane){
@@ -5189,10 +5424,94 @@ function chooseYieldLane(car){
   });
   return best;
 }
+// Lane a regular car merges into to get around a hazard ahead:
+// nearest lane that is not the hazard's (centre lane for both of
+// ours — passing the hugger on its right, merging left around the
+// disabled vehicle), clear of other cars, and never into the
+// player's path. Null when no lane is safe yet (it slows and waits,
+// like real traffic, instead of squeezing through).
+function hazardMergeLane(car,hazard){
+  var cands=LANES.filter(function(lane){
+    return Math.abs(lane-car.lat)>1.2&&Math.abs(lane-hazard.lat)>2.2;
+  }).sort(function(a,b){
+    return Math.abs(a-car.lat)-Math.abs(b-car.lat)||b-a;});
+  var playerGap=dsWrap(player.s,car.s); // >0 = player ahead of this car
+  for(var i=0;i<cands.length;i++){
+    var lane=cands[i];
+    if(!laneFree(car,lane))continue;
+    if(playerGap>-35&&playerGap<20&&Math.abs(lane-player.lat)<2.6)continue;
+    if(playerGap>-50&&playerGap<0&&Math.abs(lane-player.latTarget)<1.8)continue;
+    return lane;
+  }
+  return null;
+}
 // One friendly driver: steady pace, holds its lane near the player,
 // yields early when the player comes up behind it, and only ever
 // changes lanes for its own reasons when far away from the player.
+// The two hazard cars break those rules on purpose (see below), and
+// regular traffic merges around them instead of queueing forever.
 function updateOtherCar(car,dt){
+  if(car.hazard){
+    var hGap=dsWrap(car.s,player.s); // >0 = hazard ahead of the player
+    if(car.hazard==='disabled'){
+      // Parked in the right lane: never moves, never yields. Steam
+      // from the open hood, flashers blinking, one warning popup
+      // per lap while there is still time to merge.
+      car.speed=0;car.lat=4.4;car.latTarget=4.4;
+      var blink=(elapsed*1.6)%1<0.5;
+      if(car.flasherMat)car.flasherMat.emissiveIntensity=blink?2.8:0.15;
+      car.flasherGlows.forEach(function(m){m.opacity=blink?0.8:0.04;});
+      if(!LITE&&Math.abs(hGap)<170&&Math.random()<dt*7){
+        frameAt(car.s,car.frame);
+        var hp=car.frame.pos.clone().addScaledVector(car.frame.right,car.lat)
+          .addScaledVector(car.frame.tan,1.8);
+        dustPuffs.spawn(hp.x+(Math.random()-0.5)*0.7,hp.y+1.25,hp.z,
+          (Math.random()-0.5)*0.4,1.1+Math.random()*0.7,
+          (Math.random()-0.5)*0.4,1.4+Math.random()*0.8,0xf2f4f6,0.55);
+      }
+      if(!car.warned&&hGap>0&&hGap<135&&!game.over){
+        car.warned=true;
+        popup('\u26a0\ufe0f DISABLED VEHICLE AHEAD','#ffd9a3');
+        beep(660,0.12,'sine',0.08,880);
+      }
+    }else{ // left-lane hugger: slow, far left, NEVER switches lane
+      car.lat=-4.4;car.latTarget=-4.4;
+      // Only polite car-following may slow it further (a queue in
+      // the left lane); it never yields, merges or makes room.
+      var hWant=car.base;
+      for(var hi=0;hi<otherCars.length;hi++){
+        var ho=otherCars[hi];
+        if(ho===car||!ho.mesh.visible)continue;
+        var hAhead=dsWrap(ho.s,car.s);
+        if(hAhead>0&&hAhead<22&&Math.abs(ho.lat-car.lat)<2.2)
+          hWant=Math.min(hWant,hAhead<11?Math.max(0,ho.speed-1.5):ho.speed);
+      }
+      car.speed+=(hWant-car.speed)*Math.min(1,dt*1.2);
+      car.s=(car.s+car.speed*dt)%TRACK_LEN;
+      // The tells bob gently so they catch the eye on approach.
+      if(car.turtle)car.turtle.position.y=2.85+Math.sin(elapsed*2.3)*0.13;
+      if(car.chevron){
+        car.chevron.position.x=-2.45+Math.sin(elapsed*3.1)*0.22;
+        car.chevron.material.opacity=(hGap>0&&hGap<175)?0.95:0.5;
+      }
+      // No gameplay tooltip for the hugger: the big turtle, the
+      // chevrons and the PASS ME sticker are the tells.
+    }
+    collide(car);
+    return;
+  }
+  // Regular traffic merges around a hazard ahead in its lane early,
+  // so cars pass the hugger on the right / merge left around the
+  // disabled vehicle instead of stacking up behind either one.
+  for(var hz=0;hz<hazardCars.length;hz++){
+    var hazard=hazardCars[hz],hzGap=dsWrap(hazard.s,car.s);
+    if(hzGap>10&&hzGap<65&&Math.abs(hazard.lat-car.lat)<2.2&&
+       car.speed>hazard.speed+2){
+      var mergeLane=hazardMergeLane(car,hazard);
+      if(mergeLane!==null)car.latTarget=mergeLane;
+      break;
+    }
+  }
   var gap=dsWrap(car.s,player.s);              // >0 = ahead of the player
   var dLat=car.lat-player.lat;
   if(gap>0&&gap<42&&Math.abs(dLat)<2.6){
@@ -5275,6 +5594,9 @@ function resetGame(){
   cruisers[0].s=162;cruisers[0].lat=-4.4;cruisers[0].latTarget=-4.4;
   cruisers[1].s=186;cruisers[1].lat=4.4;cruisers[1].latTarget=4.4;
   traffic.forEach(function(c,i){c.s=(300+i*(TRACK_LEN-380)/13)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=LANES[i%3];});
+  disabledCar.s=DISABLED_S[0];disabledCar.lat=4.4;disabledCar.latTarget=4.4;
+  disabledCar.warned=false;
+  huggerCar.s=HUGGER_S0;huggerCar.lat=-4.4;huggerCar.latTarget=-4.4;
   otherCars.forEach(function(c){c.speed=c.base;c.prevDs=0;c.laneT=rr(6,14);
     c.passPending=false;c.passTainted=false;c.passMinLat=1e9;});
   pads.forEach(function(p){p.takenLap=-1;p.mesh.visible=true;});
@@ -5329,7 +5651,7 @@ var drag={active:false,id:null,startX:0,startY:0,startLat:0,moved:0,t0:0,
 var cvs=renderer.domElement;
 cvs.addEventListener('pointerdown',function(e){
   e.preventDefault(); // no compat mouse / long-press magnifier from a held steer
-  if(game.selecting)return;
+  if(game.selecting||game.paused)return; // no steering queued up while paused
   initAudio();game.started=true;
   if(drag.active)return; // a second finger never hijacks the gesture in progress
   drag.active=true;drag.id=e.pointerId;drag.startX=e.clientX;drag.startY=e.clientY;
@@ -5386,6 +5708,7 @@ addEventListener('keydown',function(e){
     else if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startDrive();}
     return;
   }
+  if(game.paused)return; // menu/settings/info open: no queued steering or boost
   initAudio();game.started=true;
   if(e.repeat)return;
   if(e.code==='ArrowLeft'||e.code==='KeyA'){stepLane(-1);}
@@ -5445,9 +5768,28 @@ document.getElementById('driveBtn').addEventListener('click',startDrive);
 window.__bubuSelect={open:openSelection,choose:chooseCar,start:startDrive,
   isOpen:function(){return !!game.selecting;}};
 
-/* Menu / buttons */
+/* Menu / buttons. The drive pauses the moment the ☰ hamburger
+   menu opens — not later, when ⚙ Settings opens — and stays
+   paused while any menu layer is up (the hamburger bar itself,
+   the settings card, or the Info page). Closing the last layer
+   resumes exactly where it left off. game.paused is always
+   derived from what is actually on screen via syncPaused(), so
+   no open/close path can leave it stuck or resume early. */
 var menuWrap=document.getElementById('menuWrap');
-document.getElementById('menuBtn').addEventListener('click',function(){initAudio();menuWrap.classList.toggle('open');});
+var menuBtn=document.getElementById('menuBtn');
+function syncPaused(){
+  var menuOpen=menuWrap.classList.contains('open');
+  menuBtn.setAttribute('aria-expanded',menuOpen?'true':'false');
+  game.paused=menuOpen||
+    document.getElementById('settingsOverlay').classList.contains('show')||
+    document.getElementById('infoOverlay').classList.contains('show');
+}
+menuBtn.addEventListener('click',function(){
+  initAudio();
+  menuWrap.classList.toggle('open');
+  if(menuWrap.classList.contains('open'))drag.active=false; // drop any steer in progress
+  syncPaused();
+});
 /* Reset = back to car selection: reset the run first so selection
    opens on the start straight in daylight (current car stays
    preselected), then DRIVE! starts the fresh run with GO. */
@@ -5455,6 +5797,7 @@ function resetToSelection(){
   menuWrap.classList.remove('open');
   resetGame();
   openSelection(true);
+  syncPaused();
 }
 document.getElementById('restartBtn').addEventListener('click',resetToSelection);
 /* Gear settings: sound lives here now, plus experimental gyro
@@ -5564,18 +5907,19 @@ soundBtn.addEventListener('click',function(){
   refreshSettingsUI();
   if(audio.on)beep(784,0.12,'triangle',0.14,1175);
 });
-/* Settings doubles as pause: opening freezes the drive (player,
-   traffic, ambient animation and the elapsed clock — see step),
-   closing with the × resumes exactly where it left off. */
+/* Settings is reached from the already-paused hamburger menu:
+   picking it collapses the menu bar and the card keeps the
+   drive frozen (player, traffic, ambient animation and the
+   elapsed clock — see step); closing with the × resumes. */
 function openSettings(){
   menuWrap.classList.remove('open');
-  game.paused=true;
   refreshSettingsUI();
   document.getElementById('settingsOverlay').classList.add('show');
+  syncPaused();
 }
 function closeSettings(){
   document.getElementById('settingsOverlay').classList.remove('show');
-  game.paused=false;game.started=true;initAudio();
+  syncPaused();game.started=true;initAudio();
 }
 document.getElementById('settingsBtn').addEventListener('click',openSettings);
 document.getElementById('settingsClose').addEventListener('click',closeSettings);
@@ -5589,24 +5933,30 @@ window.__bubuSettings={
   normFor:gyroNormFor,
   tiltFromEvent:gyroTiltFromEvent
 };
-/* Info page: how to play first, track-test results after it.
-   The test runs fresh on every open so the results below the
-   how-to-play text are current. */
+/* Info page: how to play first, then the testing-results and
+   credits accordions, both closed by default on every open.
+   The test runs fresh on every open so the results inside the
+   testing accordion are current. */
 function openInfo(scrollToTest){
-  game.paused=true;
+  menuWrap.classList.remove('open'); // like Settings: menu bar collapses, page keeps the pause
+  syncPaused();
+  document.querySelectorAll('#infoOverlay .infoAcc').forEach(function(acc){
+    acc.open=false;
+  });
   runTrackTest();
   document.getElementById('infoOverlay').classList.add('show');
+  syncPaused();
   var card=document.querySelector('#infoOverlay .card');
   if(card)card.scrollTop=0;
   if(scrollToTest){
     var ti=document.getElementById('testInfo');
-    if(ti)ti.scrollIntoView();
+    if(ti){ti.open=true;ti.scrollIntoView();}
   }
 }
 document.getElementById('infoBtn').addEventListener('click',function(){openInfo(false);});
 document.getElementById('infoClose').addEventListener('click',function(){
-  game.paused=false;game.started=true;initAudio();
-  document.getElementById('infoOverlay').classList.remove('show');});
+  document.getElementById('infoOverlay').classList.remove('show');
+  syncPaused();game.started=true;initAudio();});
 document.getElementById('againBtn').addEventListener('click',resetToSelection);
 
 /* ================= Placement ================= */
@@ -5619,6 +5969,7 @@ function placeCar(car,dt,steerVis){
   _look.copy(car.mesh.position).add(f.tan);
   car.mesh.lookAt(_look);
   if(steerVis)car.mesh.rotateY(steerVis);
+  if(car.yawVis)car.mesh.rotateY(car.yawVis); // disabled car angled to the shoulder
   var spin=car.speed*dt/0.4;
   car.mesh.userData.wheels.forEach(function(w){w.rotation.x+=spin;});
 }
@@ -6013,7 +6364,7 @@ function tick(){
   try{step(dt);}catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message;}
 }
 function step(dt){
-  if(!game.paused)elapsed+=dt; // settings/info pause freezes the world clock
+  if(!game.paused)elapsed+=dt; // hamburger/settings/info pause freezes the world clock
   if(!game.paused&&!game.selecting){
     /* --- player speed --- */
     var boosting=game.boosting>0;
@@ -6057,6 +6408,13 @@ function step(dt){
           burst(player.mesh.position.x,player.mesh.position.y+3,player.mesh.position.z,90,0xffd23f,10,1.3,-7,6);
           beep(784,0.5,'triangle',0.2,1568);
         }else{
+          if(game.lap===2){
+            // Disabled vehicle is somewhere else on lap 2 (downtown,
+            // not the bridge). Both spots are far from the start
+            // straight, so the move is never seen.
+            disabledCar.s=DISABLED_S[1];disabledCar.warned=false;
+            disabledCar.passPending=false;disabledCar.passTainted=false;
+          }
           popup(game.lap===2?'🌆 FINAL LAP — DUSK TO NIGHT!':'🏁 LAP '+game.lap+'/2','#ffd23f');
           beep(660,0.2,'triangle',0.18,990);
         }
@@ -6194,7 +6552,7 @@ function step(dt){
         dustPuffs.spawn(bPos.x,bPos.y-0.6,bPos.z,0,0.5,0,1.35,0xffffff,-0.15);
     }
     updateBoeingJet(); // lap 1: wide-body out shortly after the light rail stops
-    updateUfo();       // lap 2: UFO saucer, same trigger, right -> left
+    updateUfo();       // lap 2: UFO saucer, ~5 s early, right -> left
     // Sailboats + kayaks bobbing and drifting in the bay
     bayBoats.forEach(function(bt){
       bt.g.position.x=bt.baseX+Math.sin(elapsed*0.06+bt.phase)*13; // hold station beside the deck
@@ -6304,8 +6662,23 @@ function collide(other){
     // Fully ahead of you: a fresh encounter, pass not yet earned.
     other.passPending=true;other.passTainted=false;other.passMinLat=1e9;
   }else if(ds<-BUMP_DS){
-    // Fully cleared. Pay out only if the whole pass was clean.
-    if(other.passPending&&!other.passTainted&&!contact&&!game.over){
+    // Fully cleared. The disabled vehicle pays nothing (it is an
+    // obstacle, not a fellow cruiser), but dodging the left-lane
+    // hugger is risk and reward: a clean pass on its right pays
+    // DOUBLE the friendly-pass boost, +40% instead of +20%. The
+    // pass must actually go around it (centre lane or closer —
+    // cruising past two lanes away in the right lane earns
+    // nothing) and any touch spoils it, same as a friendly pass.
+    if(other.hazard){
+      if(other.hazard==='hugger'&&other.passPending&&!other.passTainted&&
+         !contact&&!game.over&&other.passMinLat<5.5){
+        game.overtakes++;
+        game.boost=Math.min(100,game.boost+40); // double: +40% boost
+        updateHUD();
+        popup('\ud83d\udc22 PASSED ON RIGHT +40% BOOST','#8fecff');
+        beep(880,0.14,'sine',0.13,1320);
+      }
+    }else if(other.passPending&&!other.passTainted&&!contact&&!game.over){
       game.overtakes++;
       game.boost=Math.min(100,game.boost+20); // every friendly pass: +20% boost
       updateHUD();
@@ -6335,8 +6708,10 @@ function collide(other){
       updateHUD();
       player.speed=Math.min(player.speed,other.speed+1.5);
       player.latTarget=Math.max(-5.6,Math.min(5.6,player.lat+(dLat>0?-1.8:1.8)));
-      other.latTarget=chooseYieldLane(other);
-      popup('🙂 OOPS! -50% BOOST','#ffd9a3');beep(170,0.18,'sine',0.12,95);
+      if(!other.hazard)other.latTarget=chooseYieldLane(other); // hazards never move over
+      popup(other.hazard==='disabled'?'\ud83d\udea7 OOPS! -50% BOOST'
+        :'🙂 OOPS! -50% BOOST','#ffd9a3');
+      beep(170,0.18,'sine',0.12,95);
       dustBurst(player.mesh.position.x,player.mesh.position.y+0.5,player.mesh.position.z,12,0xb8a888);
     }
   }
@@ -6344,7 +6719,8 @@ function collide(other){
 /* Whole-course test: simulated drive + geometry checks. Car must stay
    inside the road (|lat| + half car width < road half width) and grounded
    on the track elevation for all 2 laps — never out of bounds / flying.
-   Results are shown in the ⓘ Info page, after the how-to-play text. */
+   Results are shown in the testing-results accordion in the
+   ⓘ Info page, after the how-to-play text. */
 function runTrackTest(){
   var lines=[],fails=0;
   function check(name,ok,detail){
@@ -6528,17 +6904,39 @@ function runTrackTest(){
   }
   var savedLapForUfo=game.lap,savedSForUfo=player.s;
   var ufoNightVisible=false,ufoDayHidden=false;
+  /* Screen-space entry in the portrait frame, same camera maths as
+     the jet check: with the trigger 153 m earlier and the basis
+     sampled at the UFO's own mid-crossing, it should enter at the
+     same rel (so ~5 s sooner in absolute terms) and still be
+     off-screen right when the visible window opens. */
+  function ufoNdc(rel){
+    frameAt(UFO_S0+rel,jetFr);
+    jetCam.position.copy(jetFr.pos).addScaledVector(jetFr.tan,-12.2);
+    jetCam.position.y=jetFr.pos.y+6.6;
+    var look2=jetFr.pos.clone().addScaledVector(jetFr.tan,10);
+    look2.y=jetFr.pos.y+2.6;
+    jetCam.lookAt(look2);jetCam.updateMatrixWorld();
+    return ufoPosAt(rel,new THREE.Vector3()).project(jetCam);
+  }
+  var ufoPre=ufoNdc(-45),ufoMid=ufoNdc(UFO_LEN/2),ufoEntryRel=null;
+  for(var ur2=-45;ur2<UFO_SHOW_END;ur2+=5){
+    if(Math.abs(ufoNdc(ur2).x)<1){ufoEntryRel=ur2;break;}
+  }
   try{
-    player.s=(JET_S0+120)%TRACK_LEN;
+    player.s=(UFO_S0+120)%TRACK_LEN;
     game.lap=2;updateUfo();ufoNightVisible=!!(ufoSaucer&&ufoSaucer.visible);
     game.lap=1;updateUfo();ufoDayHidden=!!(ufoSaucer&&!ufoSaucer.visible);
   }finally{
     game.lap=savedLapForUfo;player.s=savedSForUfo;updateUfo();
   }
-  check('Night lap UFO replaces the Boeing, right to left, erratic',
+  check('Night lap UFO replaces the Boeing, ~5 s earlier, right to left, erratic',
     !!ufoSaucer&&!!window.__bubuUfo&&window.__bubuUfo.prewarmed&&
     window.__bubuUfo.meshes>=20&&
-    window.__bubuUfo.triggerS===Math.round(JET_S0)&& // same trigger point
+    window.__bubuUfo.triggerS===Math.round(UFO_S0)&&
+    JET_S0-UFO_S0>=140&&JET_S0-UFO_S0<=165&& // ~5 s at 30.5 m/s cruise
+    ufoPre.x>1.2&& // no pop-in at the visible-window start
+    ufoEntryRel!==null&&ufoEntryRel>110&&ufoEntryRel<210&& // same screen entry as before
+    Math.abs(ufoMid.x)<1&&ufoMid.y>0.5&& // mid-crossing in frame, high in the sky
     window.__bubuUfo.direction==='right-to-left'&&
     ufoFlyover(-45).lat>250&&ufoFlyover(UFO_SHOW_END).lat<-250&&
     ufoFlyover(0).lat>200&&ufoFlyover(UFO_LEN).lat<-100&&
@@ -6546,7 +6944,9 @@ function runTrackTest(){
     ufoNightVisible&&ufoDayHidden,
     'glowing saucer ('+(window.__bubuUfo?window.__bubuUfo.meshes:0)+
     ' parts, GPU pre-warmed) takes the Boeing slot on the night lap '+
-    'at the same trigger, entering off-screen right (lat '+
+    'but comes out '+Math.round(JET_S0-UFO_S0)+' m (~'+
+    ((JET_S0-UFO_S0)/30.5).toFixed(1)+' s at cruise) earlier, '+
+    'entering the frame at the same screen spot, off-screen right (lat '+
     Math.round(ufoFlyover(-45).lat)+') and leaving off-screen left (lat '+
     Math.round(ufoFlyover(UFO_SHOW_END).lat)+'), wobbling ±'+
     Math.round(ufoMaxLatDev)+' m sideways and ±'+Math.round(ufoMaxAltDev)+
@@ -6681,8 +7081,8 @@ function runTrackTest(){
     !floatplane.visible&&!helicopter.visible&&!blimp.visible&&
     !ufoSaucer.visible,
     'lap 2 fleet: '+lap2BoatTypes+' · floatplane flyover right-to-left, '+
-    'helicopter searchlight, lit blimp, UFO saucer at the Boeing '+
-    'trigger (lap 1 keeps sailboats/kayaks/biplane/787)');
+    'helicopter searchlight, lit blimp, UFO saucer ~5 s before the '+
+    'Boeing slot (lap 1 keeps sailboats/kayaks/biplane/787)');
   var monoRev=simulateMonoReverse(30.5);
   check('Lap 2 light rail runs the other direction',
     monoRev.met&&monoRev.stopBehind>0,
@@ -6854,6 +7254,100 @@ function runTrackTest(){
     game.bumpCd=savedBumpCd;game.shake=savedShake;
     updateHUD();
   }
+  // Road hazards: disabled vehicle (different spot per lap, never
+  // moves) + left-lane hugger (slow, far left, never switches lane),
+  // and regular traffic merges around both. Simulated through the
+  // real updateOtherCar().
+  var hazardOk=false,hazardDetail='',savedWarned=disabledCar.warned;
+  try{
+    otherCars.forEach(function(c,i){
+      c.s=(player.s+900+i*40)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=c.lat;});
+    player.lat=0;player.latTarget=0;
+    // Hugger: player comes up behind it in the left lane — it must
+    // hold the far-left lane at its slow pace, never make room.
+    huggerCar.s=(player.s+30)%TRACK_LEN;huggerCar.lat=-4.4;
+    huggerCar.latTarget=-4.4;huggerCar.speed=HUGGER_SPEED;
+    player.lat=-4.4;player.latTarget=-4.4;
+    for(var hk=0;hk<30;hk++)updateOtherCar(huggerCar,1/30);
+    var huggerHolds=huggerCar.lat===-4.4&&huggerCar.latTarget===-4.4&&
+      huggerCar.speed<=HUGGER_SPEED+0.01&&huggerCar.base<14.5;
+    // Disabled: parked in the right lane, flashers + cones fitted.
+    disabledCar.s=(player.s+200)%TRACK_LEN;disabledCar.lat=4.4;
+    disabledCar.latTarget=4.4;disabledCar.speed=0;disabledCar.warned=true;
+    var disS=disabledCar.s;
+    for(var dk=0;dk<30;dk++)updateOtherCar(disabledCar,1/30);
+    var flashers=0;
+    disabledCar.mesh.traverse(function(o){
+      if(o.name==='hazard-flasher')flashers++;});
+    var disabledStays=disabledCar.s===disS&&disabledCar.speed===0&&
+      disabledCar.lat===4.4&&flashers===4&&disabledCar.cones===4&&
+      !!disabledCar.flasherMat;
+    // Different spot per lap, both clear of the start straight so
+    // the lap-change move is never seen.
+    var spotsDiffer=Math.abs(dsWrap(DISABLED_S[1],DISABLED_S[0]))>600&&
+      Math.abs(dsWrap(DISABLED_S[0],134))>400&&
+      Math.abs(dsWrap(DISABLED_S[1],134))>400;
+    // Regular traffic merges around the disabled vehicle: a car
+    // behind it in the right lane (player far away) targets centre.
+    player.lat=0;player.latTarget=0;
+    var mergeCar=traffic[0];
+    mergeCar.s=(disabledCar.s-50+TRACK_LEN)%TRACK_LEN;
+    mergeCar.lat=4.4;mergeCar.latTarget=4.4;mergeCar.speed=mergeCar.base;
+    player.s=(disabledCar.s-400+TRACK_LEN)%TRACK_LEN;
+    updateOtherCar(mergeCar,1/30);
+    var trafficMerges=mergeCar.latTarget===0;
+    // ...and passes the hugger on the right the same way.
+    mergeCar.s=(huggerCar.s-50+TRACK_LEN)%TRACK_LEN;
+    mergeCar.lat=-4.4;mergeCar.latTarget=-4.4;mergeCar.speed=mergeCar.base;
+    player.s=(huggerCar.s-400+TRACK_LEN)%TRACK_LEN;
+    updateOtherCar(mergeCar,1/30);
+    trafficMerges=trafficMerges&&mergeCar.latTarget===0;
+    // Hugger tells: turtle icon over the roof and pass-on-the-right
+    // chevrons beside it — and no gameplay tooltip for it.
+    var tellsOk=!!huggerCar.turtle&&!!huggerCar.chevron&&
+      !document.getElementById('huggerWarn')&&
+      huggerCar.turtle.position.y>2.2&&huggerCar.turtle.scale.x>=1.8&&
+      huggerCar.chevron.position.x<-1.8;
+    // Double boost: a clean pass on the hugger's right (player in
+    // the centre lane) pays +40%, double the friendly-pass +20%,
+    // and only once fully clear, like a friendly pass.
+    var savedBoost2=game.boost,savedOvertakes2=game.overtakes;
+    var savedHugPass={pending:huggerCar.passPending,
+      tainted:huggerCar.passTainted,minLat:huggerCar.passMinLat};
+    game.boost=50;game.overtakes=0;game.bumpCd=0;
+    player.s=1000;player.lat=0;player.latTarget=0;
+    huggerCar.lat=-4.4;huggerCar.latTarget=-4.4;
+    huggerCar.s=1012;collide(huggerCar);        // ahead: encounter opens
+    huggerCar.s=1000;collide(huggerCar);        // alongside, centre lane
+    var huggerNotYet=game.boost===50&&game.overtakes===0;
+    huggerCar.s=994;collide(huggerCar);         // fully clear: pays double
+    var huggerDouble=huggerNotYet&&game.boost===90&&game.overtakes===1;
+    game.boost=savedBoost2;game.overtakes=savedOvertakes2;
+    huggerCar.passPending=savedHugPass.pending;
+    huggerCar.passTainted=savedHugPass.tainted;
+    huggerCar.passMinLat=savedHugPass.minLat;
+    updateHUD();
+    hazardOk=huggerHolds&&disabledStays&&spotsDiffer&&trafficMerges&&
+      tellsOk&&huggerDouble;
+    hazardDetail='hugger holds far-left at '+
+      Math.round(HUGGER_SPEED*2.6)+' mph and never makes room · '+
+      'disabled vehicle parked right lane, hood up, steam, 4 amber '+
+      'flashers + '+disabledCar.cones+' cones, lap 1 mid-bridge / '+
+      'lap 2 downtown ('+Math.round(Math.abs(dsWrap(DISABLED_S[1],
+      DISABLED_S[0])))+' m apart) · traffic merges around both '+
+      'instead of queueing · hugger is the white Prius with a big '+
+      'turtle icon over the roof (no bounding circle) and '+
+      'pass-on-the-right chevrons, with no gameplay tooltip · '+
+      'clean pass on its right pays '+
+      'double boost (+40%, verified 50% -> 90% only once fully clear)';
+  }finally{
+    otherCars.forEach(function(c,i){c.s=savedCars[i].s;c.lat=savedCars[i].lat;
+      c.latTarget=savedCars[i].latTarget;c.speed=savedCars[i].speed;
+      c.prevDs=savedCars[i].prevDs;});
+    player.s=savedSForUfo;player.lat=savedLat;player.latTarget=savedLatTarget;
+    disabledCar.warned=savedWarned;
+  }
+  check('Road hazards: disabled vehicle + left-lane hugger',hazardOk,hazardDetail);
   check('Friendly pass only when fully clear; bump costs half boost',
     cleanPassOk&&sideBumpOk,
     'clean pass pays +20% only after the other car is fully behind '+
@@ -6914,6 +7408,24 @@ function runTrackTest(){
       '0 seat meshes')
       :(window.__bubuGLB.error?('GLB error: '+window.__bubuGLB.error)
         :'GLBs loading async, procedural stand-in until they decode'));
+  check('Left-lane hugger is the white Prius GLB (Doz3, ~20k tris)',
+    !!window.__bubuPrius&&(!window.__bubuPrius.settled||
+      (window.__bubuPrius.loaded&&window.__bubuPrius.tris===19068&&
+       window.__bubuPrius.paint==='#f4f6f8'&&
+       Math.abs(window.__bubuPrius.length-4.7)<0.01&&
+       !!huggerCar.mesh.userData.prius&&
+       huggerCar.mesh.userData.headlightBeams===2)),
+    window.__bubuPrius&&window.__bubuPrius.loaded?
+      ('Toyota Prius 2012 by Doz3 (Sketchfab, CC BY 4.0), '+
+       window.__bubuPrius.tris.toLocaleString()+' tris, body paint '+
+       'repainted white '+window.__bubuPrius.paint+', normalized to '+
+       window.__bubuPrius.length.toFixed(2)+' m traffic-car length, '+
+       'nose rotated to game front +Z, night headlight beams fitted, '+
+       'turtle icon + chevrons + PASS ME sticker on top')
+      :(window.__bubuPrius&&window.__bubuPrius.error?
+        ('Prius GLB error: '+window.__bubuPrius.error+
+         ' — white hatch stand-in driving instead')
+        :'Prius GLB loading async, white hatch stand-in until it decodes'));
   check('Hero car 10% oversize (stylized proportions)',
     HERO_CAR_SCALE===1.1&&!!player.mesh&&
     Math.abs(player.mesh.scale.x-1.1)<1e-6&&
@@ -6957,6 +7469,7 @@ function runTrackTest(){
     'reset back to car selection — no Car button in the ☰ menu, '+
     'so the car cannot be changed mid-drive without resetting');
   var testInfoEl=document.getElementById('testInfo'),
+      creditsInfoEl=document.getElementById('creditsInfo'),
       infoCloseEl=document.getElementById('infoClose');
   var settingsEl=document.getElementById('settingsOverlay'),
       menuBarEl=document.getElementById('menuBar');
@@ -6964,8 +7477,17 @@ function runTrackTest(){
     !document.getElementById('testBtn')&&
     !document.getElementById('testOverlay')&&
     !!testInfoEl&&!!document.getElementById('testResults')&&
+    testInfoEl.tagName==='DETAILS'&&!testInfoEl.open&&
+    !!testInfoEl.querySelector('summary')&&
+    testInfoEl.contains(document.getElementById('testResults'))&&
+    !!creditsInfoEl&&creditsInfoEl.tagName==='DETAILS'&&
+    !creditsInfoEl.open&&!!creditsInfoEl.querySelector('summary')&&
+    creditsInfoEl.querySelectorAll('a[href*="sketchfab.com"]').length===4&&
     document.getElementById('infoOverlay').contains(testInfoEl)&&
+    document.getElementById('infoOverlay').contains(creditsInfoEl)&&
     !!(infoCloseEl.compareDocumentPosition(testInfoEl)&
+       Node.DOCUMENT_POSITION_FOLLOWING)&&
+    !!(infoCloseEl.compareDocumentPosition(creditsInfoEl)&
        Node.DOCUMENT_POSITION_FOLLOWING)&&
     !!document.getElementById('settingsBtn')&&!!settingsEl&&
     settingsEl.contains(document.getElementById('soundBtn'))&&
@@ -6974,6 +7496,11 @@ function runTrackTest(){
     !settingsEl.querySelector('.settingNote')&&
     !!document.getElementById('pausedTag')&&
     window.__bubuSettings.isPaused()===game.paused&&
+    game.paused===(menuWrap.classList.contains('open')||
+      settingsEl.classList.contains('show')||
+      document.getElementById('infoOverlay').classList.contains('show'))&&
+    document.getElementById('menuBtn').getAttribute('aria-expanded')===
+      String(menuWrap.classList.contains('open'))&&
     !menuBarEl.contains(document.getElementById('soundBtn'))&&
     !!window.__bubuSettings&&
     window.__bubuSettings.normFor(3)===0&&
@@ -6986,13 +7513,16 @@ function runTrackTest(){
       String(audio.on)&&
     document.getElementById('gyroBtn').getAttribute('aria-pressed')===
       String(settings.gyro),
-    '☰ menu is Restart / ⚙ Settings / Info · compact settings card '+
-    '(× top-right to close, name + toggle rows, no explanations, '+
-    'opening it pauses the drive until closed) '+
+    '☰ menu is Restart / ⚙ Settings / Info · opening the ☰ '+
+    'hamburger pauses the drive at once (closing it, or closing '+
+    'the ⚙ Settings / Info page opened from it, resumes) · '+
+    'compact settings card (× top-right to close, name + toggle '+
+    'rows, no explanations) '+
     'with sound and experimental gyro steering (default off, 4° '+
     'dead zone, full lock at 28° tilt, smoothed so it is not '+
-    'twitchy) · track-test results sit in the ⓘ Info page '+
-    'below the how-to-play text');
+    'twitchy) · testing results and model credits sit in two '+
+    'expandable accordions in the ⓘ Info page below the '+
+    'how-to-play text, both closed by default');
   // Camera frames the car low in shot (angle between view dir and car),
   // tilted up so the hero view holds the full car AND the full Space
   // Needle: at the start (s=134) the Needle tip (126 m) must sit inside

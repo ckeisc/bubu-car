@@ -35,8 +35,15 @@
    spherical bloom at each bulb (radius 2.24 m, dimmed 20%), shafts
    aimed at the centre of the closest lane and 2x stronger, road light
    pools 2x longer (20.2 m, same width) and more diffused; all 15
-   traffic cars now have headlights at night. */
-var CACHE = "bubu-car-v8";
+   traffic cars now have headlights at night. v9: UFO comes out ~5 s
+   earlier on lap 2 (trigger 153 m upstream); road hazards — one
+   disabled vehicle per lap (SR-520 bridge lap 1, downtown lap 2) plus
+   a left-lane hugger, always a white 2012 Prius (Doz3, 19,068 tris)
+   with a bigger turtle icon, no bounding circle, no gameplay tooltip,
+   clean pass on its right pays double boost +40%; game pauses the
+   moment the hamburger menu opens; Info page testing results and
+   credits in two expandable accordions, both closed by default. */
+var CACHE = "bubu-car-v9";
 var SHELL = [
   "./",
   "./index.html",
@@ -51,6 +58,7 @@ var SHELL = [
   "./assets/nsx1990-25k.glb",
   "./assets/aventador-50k.glb",
   "./assets/p1p-orig.glb",
+  "./assets/prius2012-orig.glb",
   "./assets/draco/draco_decoder.js",
   "./assets/draco/draco_decoder.wasm",
   "./assets/draco/draco_wasm_wrapper.js"

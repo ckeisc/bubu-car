@@ -12,6 +12,7 @@ Live at https://ckeisc.github.io/bubu-car/
 
 A three.js web game. `index.html` is the whole game (three.js vendored in
 `assets/three.min.js`, hero cars in `assets/nsx1990-25k.glb`,
-`assets/aventador-50k.glb` and `assets/p1p-orig.glb` with the Draco
+`assets/aventador-50k.glb` and `assets/p1p-orig.glb`, the left-lane
+hugger Prius in `assets/prius2012-orig.glb`, with the Draco
 decoder in `assets/draco/`); `manifest.webmanifest` + `sw.js` make it an
 installable PWA.
