@@ -16,8 +16,14 @@
    fuselage top line, tall swept fin + low tailplane, 31° raked-tip
    wings); flyover is a fixed straight world-space line, no turn/bank,
    pre-warmed under the loading screen (no appearance pause), climbing
-   150 m → 250 m at ~10° nose-up, 20% faster. */
-var CACHE = "bubu-car-v5";
+   150 m → 250 m at ~10° nose-up, 20% faster. v6: hero cars replaced by
+   separate Sketchfab models — NSX 1990 (25k, Spa Yellow Pearl), Outlaw
+   Aventador (50k, Bubu Car blue, updated headlight), Purple P1 (10k,
+   baby pink) — all normalized to 5.2 m and scaled 1.1x; portrait
+   car-select layout fixed; procedurally grown trees (12 seeded variants,
+   no cones); Boeing 787 appears shortly after the light rail stops at
+   Eastside station; Reset goes back to car selection. */
+var CACHE = "bubu-car-v6";
 var SHELL = [
   "./",
   "./index.html",
@@ -29,7 +35,9 @@ var SHELL = [
   "./assets/apple-touch-icon.png",
   "./assets/three.min.js",
   "./assets/draco-loader.js",
-  "./assets/cars.glb",
+  "./assets/nsx1990-25k.glb",
+  "./assets/aventador-50k.glb",
+  "./assets/p1p-orig.glb",
   "./assets/draco/draco_decoder.js",
   "./assets/draco/draco_decoder.wasm",
   "./assets/draco/draco_wasm_wrapper.js"

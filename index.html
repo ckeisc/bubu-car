@@ -92,7 +92,8 @@
   #selectPanel{text-align:center;max-width:640px;width:100%;margin:0 auto}
   #selectName{font-size:clamp(30px,7vw,46px);font-weight:900;font-style:italic;line-height:1.05;color:#ffd23f;text-shadow:0 3px 0 #b3540a,0 6px 18px rgba(0,0,0,.55)}
   #carChoices{display:flex;gap:8px;justify-content:center;align-items:baseline;margin-top:16px}
-  .carChoice{flex:1;max-width:220px;padding:10px 4px;font-weight:800;font-style:italic;font-size:19px;line-height:1.15;
+  .carChoice{flex:1;min-width:0;max-width:220px;padding:10px 4px;font-weight:800;font-style:italic;font-size:19px;line-height:1.15;
+    overflow-wrap:normal;word-break:normal;hyphens:none;
     color:rgba(255,255,255,.72);text-shadow:0 1px 3px rgba(4,20,36,.8),0 0 14px rgba(4,20,36,.45)}
   .carChoice.sel{color:#ffd23f;font-size:22px;text-shadow:0 2px 0 #b3540a,0 3px 12px rgba(0,0,0,.65)}
   .carChoice:active{transform:scale(.96)}
@@ -100,6 +101,27 @@
     font-style:italic;letter-spacing:.06em;border-radius:14px;padding:14px 52px;box-shadow:0 6px 0 #a34e05}
   #driveBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #a34e05}
   @media (max-width:560px){.carChoice{font-size:16px}.carChoice.sel{font-size:19px}}
+  /* Portrait selection: the car owns the middle of the frame, so no
+     text sits on it. The big selected-car name moves up into the sky
+     under the title (one line, sized to the viewport width), and the
+     bottom panel — choices + DRIVE only — drops below the car's
+     bumper. Choice names may wrap at a word boundary
+     ("Lamborghini / Aventador") but a word itself never breaks:
+     the long name gets a wider column and the type scales with vw
+     so "Lamborghini" always fits its column whole. The camera
+     pulls back and lifts the car in portrait too (see camera code),
+     keeping a clear band between car and panel at any height. */
+  @media (orientation:portrait){
+    #selectOverlay{background:linear-gradient(180deg,rgba(4,18,30,.45),transparent 26%,transparent 58%,rgba(4,18,30,.82) 88%)}
+    #selectName{position:absolute;left:16px;right:16px;
+      top:calc(env(safe-area-inset-top,0px) + 82px);
+      font-size:clamp(24px,7.2vw,40px);white-space:nowrap}
+    #carChoices{align-items:flex-start;margin-top:0;min-height:58px}
+    .carChoice{font-size:min(4.1vw,19px);padding:10px 2px}
+    .carChoice.sel{font-size:min(4.6vw,22px)}
+    .carChoice[data-car="2"]{flex:1.35}
+    #driveBtn{margin-top:10px}
+  }
   body.lite #vignette{display:none}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(4,20,36,.38) 100%)}
   /* Loading screen: painted before any game script runs, kept alive
@@ -158,8 +180,11 @@
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
     <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you.</p>
     <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20%. Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start.</p>
-    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → the light-rail guideway crosses overhead and a Boeing wide-body comes out right after it, climbing across the clear sky high over the downtown towers on one straight flight → Downtown → Stadium → I-90 Tunnel.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection.</p>
+    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead → Downtown → Stadium → I-90 Tunnel.</p>
+    <p>Honda NSX 1990 model by <a href="https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d" target="_blank" rel="noopener">Lexyc16 on Sketchfab</a>, licensed CC BY 4.0.</p>
+    <p>McLaren P1 model by <a href="https://sketchfab.com/3d-models/mclaren-p1-purple-c6f5396be6094a66a9fee8ccac3e4a6e" target="_blank" rel="noopener">asimtipsbangla on Sketchfab</a>, licensed CC BY 4.0.</p>
+    <p>Lamborghini Aventador model by <a href="https://sketchfab.com/3d-models/e328d9f5dcfd48bdbe8c73324b52ece3" target="_blank" rel="noopener">Outlaw Games on Sketchfab</a>, licensed CC BY-NC 4.0.</p>
     <button class="cta" id="infoClose">DRIVE!</button>
     <div id="testInfo">
       <h3>🧪 TRACK TEST</h3><h4>WHOLE-COURSE CHECK</h4>
@@ -682,7 +707,317 @@ var cityBuildingSpots=[];
 })();
 
 yield 'Planting trees and lamps…';
-/* Trees + street lamps (instanced) */
+/* ================= Procedural trees =================
+   SpeedTree-style, grown in-house from fixed seeds — no cone or
+   lollipop-ball crowns. Each archetype grows real structure:
+   broadleaf/cherry fork into recursive tapered branches, conifers
+   carry whorled, drooping foliage tiers up a visible trunk, and
+   poplars send ascending branches into a narrow column. Foliage
+   is overlapping clusters (noise-displaced, faceted, dark at the
+   core and light on top) sitting on the branch ends, so the
+   silhouette comes from the branching, not a primitive.
+   A whole tree merges into ONE vertex-coloured geometry sharing
+   one material: roadside/campus/park/cherry trees are single
+   meshes the static optimiser chunk-merges with the city (one
+   draw call per chunk), and the hillside forest instances the
+   conifer geometries. The generator has its own seeded RNG, so
+   growing trees never shifts the global scene seed, and the same
+   unique trees appear every lap. */
+var treeMat=new THREE.MeshStandardMaterial({vertexColors:true,
+  roughness:0.95,metalness:0,flatShading:true});
+function treeRng(seed){ // mulberry32: small, deterministic per variant
+  var a=seed>>>0;
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function treeHash(i){return (Math.imul(i+1,2654435761)>>>8)/16777216;}
+/* Merge grown parts (branch cylinders + foliage clusters) into one
+   geometry, baking each part's transform and vertex colour. A part
+   with colTop shades from col at its base to colTop at its top —
+   the dark-core / sunlit-top gradient that gives clusters volume. */
+function mergeTreeParts(parts){
+  var vTotal=0,iTotal=0;
+  parts.forEach(function(p){
+    var g=p.geo,n=g.attributes.position.count;
+    vTotal+=n;iTotal+=g.index?g.index.count:n;
+  });
+  var pos=new Float32Array(vTotal*3),nor=new Float32Array(vTotal*3),
+      col=new Float32Array(vTotal*3);
+  var idx=vTotal>65535?new Uint32Array(iTotal):new Uint16Array(iTotal);
+  var vOff=0,iOff=0,v=new THREE.Vector3(),nm=new THREE.Matrix3(),c;
+  parts.forEach(function(p){
+    var g=p.geo,n=g.attributes.position.count;
+    nm.getNormalMatrix(p.mtx);
+    for(var i=0;i<n;i++){
+      v.fromBufferAttribute(g.attributes.position,i);
+      var ly=v.y;
+      v.applyMatrix4(p.mtx);
+      pos[(vOff+i)*3]=v.x;pos[(vOff+i)*3+1]=v.y;pos[(vOff+i)*3+2]=v.z;
+      v.fromBufferAttribute(g.attributes.normal,i)
+        .applyMatrix3(nm).normalize();
+      nor[(vOff+i)*3]=v.x;nor[(vOff+i)*3+1]=v.y;nor[(vOff+i)*3+2]=v.z;
+      c=p.colTop?p.col.clone().lerp(p.colTop,
+        Math.max(0,Math.min(1,(ly-p.y0)/(p.y1-p.y0)))):p.col;
+      col[(vOff+i)*3]=c.r;col[(vOff+i)*3+1]=c.g;col[(vOff+i)*3+2]=c.b;
+    }
+    if(g.index){for(var j=0;j<g.index.count;j++)
+      idx[iOff+j]=g.index.getX(j)+vOff;iOff+=g.index.count;}
+    else{for(var j2=0;j2<n;j2++)idx[iOff+j2]=vOff+j2;iOff+=n;}
+    vOff+=n;
+  });
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  geo.computeBoundingSphere();
+  return geo;
+}
+/* One foliage cluster: a low-poly sphere pushed in/out by a smooth
+   directional noise, so no two clusters — and no silhouette — are
+   round. Displacement is a pure function of direction, so the
+   sphere's seam vertices move together and never crack. */
+function foliageCluster(rng,r,amp){
+  var g=new THREE.SphereGeometry(r,7,4),p=g.attributes.position;
+  var ph1=rng()*6.28,ph2=rng()*6.28,ph3=rng()*6.28,v=new THREE.Vector3();
+  for(var i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i);
+    var d=v.clone().normalize();
+    var n=Math.sin(d.x*3.1+ph1)*Math.sin(d.y*2.7+ph2)
+         +Math.sin(d.z*3.7+ph3)*0.7;
+    v.multiplyScalar(1+amp*n*0.55);
+    p.setXYZ(i,v.x,v.y,v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function clusterPart(parts,rng,center,r,squash,amp,colDark,colLight){
+  var q=new THREE.Quaternion().setFromEuler(new THREE.Euler(
+    (rng()-0.5)*0.55,rng()*6.28,(rng()-0.5)*0.55));
+  parts.push({geo:foliageCluster(rng,r,amp),
+    mtx:new THREE.Matrix4().compose(center,q,
+      new THREE.Vector3(1,squash,1)),
+    col:colDark,colTop:colLight,y0:-r,y1:r});
+}
+/* Tapered branch/trunk segment between two points. Open-ended:
+   both ends bury into the parent branch or a foliage cluster. */
+function branchPart(parts,a,b,r0,r1,col){
+  var dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
+  var q=new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0,1,0),dir.normalize());
+  parts.push({geo:new THREE.CylinderGeometry(r1,r0,len,5,1,true),
+    mtx:new THREE.Matrix4().compose(
+      a.clone().add(b).multiplyScalar(0.5),q,new THREE.Vector3(1,1,1)),
+    col:col});
+}
+/* Bent, root-flared trunk; returns the fork point branches grow from. */
+function trunkParts(parts,height,rBase,bark,barkDark,lean){
+  var base=new THREE.Vector3(0,-0.18,0);
+  var mid=new THREE.Vector3(lean.x*0.45,height*0.55,lean.z*0.45);
+  var fork=new THREE.Vector3(lean.x,height,lean.z);
+  branchPart(parts,base,
+    new THREE.Vector3(lean.x*0.16,0.5,lean.z*0.16),
+    rBase*1.5,rBase*1.05,barkDark);              // root flare
+  branchPart(parts,base,mid,rBase,rBase*0.72,bark);
+  branchPart(parts,mid,fork,rBase*0.72,rBase*0.48,bark);
+  return fork;
+}
+function dirFromTilt(tilt,az){
+  return new THREE.Vector3(Math.sin(tilt)*Math.cos(az),Math.cos(tilt),
+    Math.sin(tilt)*Math.sin(az));
+}
+function tiltDir(dir,angle,rng){ // swing dir away by angle, random axis
+  var axis=new THREE.Vector3(rng()-0.5,rng()-0.5,rng()-0.5).cross(dir);
+  if(axis.lengthSq()<0.001)axis.set(1,0,0);
+  return dir.clone().applyAxisAngle(axis.normalize(),angle).normalize();
+}
+function leafColors(hex,topHex,darkF){
+  var base=new THREE.Color(hex);
+  return {dark:base.clone().multiplyScalar(darkF),
+          light:new THREE.Color(topHex)};
+}
+function jitterCol(rng,col,amt){
+  return col.clone().offsetHSL((rng()-0.5)*0.025,0,(rng()-0.5)*amt);
+}
+/* Broadleaf street tree (oak/maple): forked trunk, 4-5 primary
+   branches splitting again, clusters on every branch end plus a
+   leader and a dark inner core. ~6 m tall, ~4.6 m canopy. */
+function growBroadleaf(seed,hex){
+  var rng=treeRng(seed),parts=[];
+  var bark=new THREE.Color(0x6b4a2f),barkDark=new THREE.Color(0x4e3520);
+  var leaf=leafColors(hex,0x93cc6b,0.6);
+  var fork=trunkParts(parts,2.55+rng()*0.6,0.27,bark,barkDark,
+    new THREE.Vector3((rng()-0.5)*0.45,0,(rng()-0.5)*0.45));
+  var primaries=4+(rng()<0.45?1:0);
+  for(var i=0;i<primaries;i++){
+    var dir=dirFromTilt(0.45+rng()*0.32,
+      i/primaries*Math.PI*2+rng()*0.8);
+    var end=fork.clone().addScaledVector(dir,1.2+rng()*0.4);
+    branchPart(parts,fork,end,0.125,0.07,bark);
+    var secondaries=rng()<0.3?3:2;
+    for(var j=0;j<secondaries;j++){
+      var dir2=tiltDir(dir,0.28+rng()*0.36,rng);
+      if(dir2.y<0.15){dir2.y=0.15;dir2.normalize();}
+      var end2=end.clone().addScaledVector(dir2,0.9+rng()*0.4);
+      branchPart(parts,end,end2,0.065,0.03,bark);
+      clusterPart(parts,rng,end2.clone().addScaledVector(dir2,0.2),
+        0.74+rng()*0.28,0.76+rng()*0.14,0.2,
+        jitterCol(rng,leaf.dark,0.05),jitterCol(rng,leaf.light,0.05));
+    }
+  }
+  var leaderDir=dirFromTilt(0.14+rng()*0.2,rng()*6.28);
+  var leaderEnd=fork.clone().addScaledVector(leaderDir,1.85+rng()*0.4);
+  branchPart(parts,fork,leaderEnd,0.11,0.04,bark);
+  clusterPart(parts,rng,leaderEnd,0.88+rng()*0.24,0.85,0.2,
+    leaf.dark,leaf.light);
+  for(var f=0;f<2;f++){
+    var fa=rng()*6.28;
+    clusterPart(parts,rng,new THREE.Vector3(
+      fork.x+Math.cos(fa)*0.72,fork.y+1.0+f*0.55,
+      fork.z+Math.sin(fa)*0.72),
+      0.92,0.8,0.22,leaf.dark.clone().multiplyScalar(0.85),leaf.dark);
+  }
+  return mergeTreeParts(parts);
+}
+/* Conifer (Douglas-fir): straight trunk left visible below whorled,
+   drooping foliage tiers that shrink and thin toward an irregular
+   leader — a stepped, gappy silhouette, never a smooth cone. */
+function growConifer(seed,hex){
+  var rng=treeRng(seed),parts=[];
+  var bark=new THREE.Color(0x5d4030),barkDark=new THREE.Color(0x42301f);
+  var leaf=leafColors(hex,0x5d9a5e,0.58);
+  var lean=new THREE.Vector3((rng()-0.5)*0.3,0,(rng()-0.5)*0.3);
+  trunkParts(parts,6.9,0.25,bark,barkDark,lean);
+  var tiers=8;
+  for(var t=0;t<tiers;t++){
+    var f=t/(tiers-1),y=1.85+f*4.55;
+    var cx=lean.x*y/6.9,cz=lean.z*y/6.9;
+    var tierR=(1.5+(0.52-1.5)*f)*(0.88+rng()*0.28);
+    var center=new THREE.Vector3(
+      cx+(rng()-0.5)*0.4*(1-f),y,cz+(rng()-0.5)*0.4*(1-f));
+    clusterPart(parts,rng,center,tierR,0.36+rng()*0.14,0.26,
+      jitterCol(rng,leaf.dark,0.05),jitterCol(rng,leaf.light,0.05));
+    if(t<5){ // drooping satellite skirt + the branch carrying it
+      var az=rng()*6.28;
+      var sat=new THREE.Vector3(
+        center.x+Math.cos(az)*tierR*0.78,y-0.3-rng()*0.15,
+        center.z+Math.sin(az)*tierR*0.78);
+      branchPart(parts,new THREE.Vector3(cx,y+0.22,cz),sat,
+        0.05,0.02,bark);
+      clusterPart(parts,rng,sat,tierR*0.54,0.5,0.26,
+        leaf.dark,jitterCol(rng,leaf.light,0.05));
+      var az2=az+2.2+rng()*1.4; // bare drooping branch opposite
+      branchPart(parts,new THREE.Vector3(cx,y+0.18,cz),
+        new THREE.Vector3(cx+Math.cos(az2)*tierR*0.92,y-0.38,
+          cz+Math.sin(az2)*tierR*0.92),0.045,0.016,bark);
+    }
+  }
+  clusterPart(parts,rng,new THREE.Vector3(lean.x,7.0,lean.z),
+    0.42,1.5,0.22,leaf.dark,leaf.light); // irregular leader tip
+  return mergeTreeParts(parts);
+}
+/* Poplar: ascending branches, elongated clusters, narrow column. */
+function growPoplar(seed,hex){
+  var rng=treeRng(seed),parts=[];
+  var bark=new THREE.Color(0x77604a),barkDark=new THREE.Color(0x55432f);
+  var leaf=leafColors(hex,0xa4d67e,0.62);
+  var lean=new THREE.Vector3((rng()-0.5)*0.25,0,(rng()-0.5)*0.25);
+  trunkParts(parts,5.6,0.21,bark,barkDark,lean);
+  for(var i=0;i<6;i++){
+    var f=i/5,startY=1.55+f*3.3;
+    var start=new THREE.Vector3(
+      lean.x*startY/5.6,startY,lean.z*startY/5.6);
+    var dir=dirFromTilt(0.3+rng()*0.22,i*2.4+rng()*0.7);
+    var end=start.clone().addScaledVector(dir,1.05+rng()*0.3);
+    branchPart(parts,start,end,0.06,0.028,bark);
+    clusterPart(parts,rng,end,0.66+rng()*0.16,1.55,0.2,
+      jitterCol(rng,leaf.dark,0.05),jitterCol(rng,leaf.light,0.05));
+  }
+  for(var c=0;c<2;c++) // dark core clusters filling the column
+    clusterPart(parts,rng,new THREE.Vector3(
+      lean.x*0.6,3.1+c*1.5,lean.z*0.6),0.78,1.45,0.22,
+      leaf.dark.clone().multiplyScalar(0.85),leaf.dark);
+  clusterPart(parts,rng,new THREE.Vector3(lean.x,6.05,lean.z),
+    0.6,1.7,0.2,leaf.dark,leaf.light);
+  return mergeTreeParts(parts);
+}
+/* Cherry in bloom: short gnarled trunk, wide spreading branches,
+   flat layered pink clusters with a mauve shadow core. */
+function growCherry(seed,hex){
+  var rng=treeRng(seed),parts=[];
+  var bark=new THREE.Color(0x5a4030),barkDark=new THREE.Color(0x3f2c20);
+  var leaf=leafColors(hex,0xffe3ee,0.66);
+  var fork=trunkParts(parts,1.7+rng()*0.35,0.3,bark,barkDark,
+    new THREE.Vector3((rng()-0.5)*0.6,0,(rng()-0.5)*0.6));
+  var primaries=5;
+  for(var i=0;i<primaries;i++){
+    var dir=dirFromTilt(0.68+rng()*0.34,
+      i/primaries*Math.PI*2+rng()*0.7);
+    var end=fork.clone().addScaledVector(dir,1.3+rng()*0.4);
+    branchPart(parts,fork,end,0.13,0.07,bark);
+    for(var j=0;j<2;j++){
+      var dir2=tiltDir(dir,0.3+rng()*0.35,rng);
+      if(dir2.y<0.1){dir2.y=0.1;dir2.normalize();}
+      var end2=end.clone().addScaledVector(dir2,0.9+rng()*0.35);
+      branchPart(parts,end,end2,0.065,0.03,bark);
+      clusterPart(parts,rng,end2.clone().addScaledVector(dir2,0.18),
+        0.82+rng()*0.28,0.6+rng()*0.12,0.2,
+        jitterCol(rng,leaf.dark,0.04),jitterCol(rng,leaf.light,0.04));
+    }
+  }
+  for(var f=0;f<3;f++){ // layered crown top
+    var fa=f/3*Math.PI*2+rng()*0.8;
+    clusterPart(parts,rng,new THREE.Vector3(
+      fork.x+Math.cos(fa)*(f?0.95:0),fork.y+1.85+(f?0:0.35),
+      fork.z+Math.sin(fa)*(f?0.95:0)),
+      0.98,0.58,0.2,leaf.dark,leaf.light);
+  }
+  return mergeTreeParts(parts);
+}
+/* The unique trees: 12 seeded variants across 4 archetypes.
+   Placement mixes archetypes and picks a variant by hash, then
+   rotation / non-uniform scale / a slight lean make every
+   planting read as its own tree. */
+var treeVariants={
+  broadleaf:[growBroadleaf(101,0x3f7d33),growBroadleaf(202,0x4d8f3a),
+             growBroadleaf(303,0x35702f),growBroadleaf(404,0x659c40)],
+  conifer:[growConifer(505,0x2c5f38),growConifer(606,0x24513a),
+           growConifer(707,0x356b3f)],
+  poplar:[growPoplar(808,0x4a8a3c),growPoplar(909,0x57964a)],
+  cherry:[growCherry(1111,0xf2a7c3),growCherry(1212,0xefa0bd),
+          growCherry(1313,0xf6b8d0)]
+};
+var treeVariantCount=0,treeVariantTris=0;
+Object.keys(treeVariants).forEach(function(kind){
+  treeVariants[kind].forEach(function(g){
+    treeVariantCount++;
+    treeVariantTris+=Math.round(
+      (g.index?g.index.count:g.attributes.position.count)/3);
+  });
+});
+window.__bubuTrees={variants:treeVariantCount,
+  archetypes:Object.keys(treeVariants).length,
+  variantTris:treeVariantTris,roadside:0,forest:0,cherry:0};
+function treeVariantGeo(kind,i){
+  var arr=treeVariants[kind];
+  return arr[Math.floor(treeHash(i*7+kind.length)*arr.length)%arr.length];
+}
+function makeTree(kind,i,x,y,z,scale,rotY){
+  var m=new THREE.Mesh(treeVariantGeo(kind,i),treeMat);
+  m.position.set(x,y,z);
+  m.rotation.set((treeHash(i*13+3)-0.5)*0.05,rotY,
+    (treeHash(i*17+5)-0.5)*0.05); // slight natural lean
+  m.scale.set(scale*(0.92+treeHash(i*19+7)*0.16),scale,
+    scale*(0.92+treeHash(i*23+11)*0.16));
+  m.castShadow=true;
+  return m;
+}
+
+/* Trees + street lamps */
 (function greenery(){
   var spots=[],fr=makeFrame(),trollS=sNear(-46,-405);
   for(var s=4;s<TRACK_LEN;s+=13){
@@ -698,21 +1033,20 @@ yield 'Planting trees and lamps…';
       spots.push([tx,tz,fr.pos.y]);
     });
   }
-  var trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.22,1.8,7),mat(0x6b4a2f,1),spots.length);
-  var crown=new THREE.InstancedMesh(new THREE.ConeGeometry(1.7,4.6,8),mat(0x2e6b3e,0.95),spots.length);
-  var crown2=new THREE.InstancedMesh(new THREE.SphereGeometry(1.55,10,8),mat(0x4d8f4a,0.95),spots.length);
-  var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
-  var nCone=0,nBall=0;
+  /* Plant the procedural variants: mostly broadleaf street trees,
+     Seattle firs and poplars mixed in. Single meshes sharing one
+     material — the static optimiser chunk-merges them with the
+     city, so variety costs no extra draw calls. */
   spots.forEach(function(p,i){
-    var sc=rr(0.8,1.35);
-    e.set(0,rnd()*6.28,0);q.setFromEuler(e);
-    m4.compose(new THREE.Vector3(p[0],(p[2]||0)+0.9*sc,p[1]),q,new THREE.Vector3(sc,sc,sc));trunk.setMatrixAt(i,m4);
-    if(i%2===0){m4.compose(new THREE.Vector3(p[0],(p[2]||0)+(1.8+2.1)*sc,p[1]),q,new THREE.Vector3(sc,sc,sc));crown.setMatrixAt(nCone++,m4);}
-    else{m4.compose(new THREE.Vector3(p[0],(p[2]||0)+3.1*sc,p[1]),q,new THREE.Vector3(sc,sc*1.1,sc));crown2.setMatrixAt(nBall++,m4);}
+    var sc=rr(0.8,1.35),rot=rnd()*6.28;
+    var mix=treeHash(i*31+1);
+    var kind=mix<0.52?'broadleaf':(mix<0.82?'conifer':'poplar');
+    var kindScale=kind==='conifer'?0.92:(kind==='broadleaf'?0.96:1);
+    scene.add(makeTree(kind,i,p[0],(p[2]||0)-0.12,p[1],
+      sc*kindScale,rot));
   });
-  crown.count=nCone;crown2.count=nBall;
-  trunk.castShadow=crown.castShadow=crown2.castShadow=true;
-  scene.add(trunk);scene.add(crown);scene.add(crown2);
+  window.__bubuTrees.roadside=spots.length;
+  var m4=new THREE.Matrix4();
   // Lamps
   var lampSpots=[];
   for(var s2=8;s2<TRACK_LEN;s2+=34){if(inSeg(s2,TUNNEL_S0,TUNNEL_S1))continue;frameAt(s2,fr);
@@ -791,12 +1125,8 @@ var needleTop;
   // and along the east lawn, clear of every facade
   [[-48,-140],[28,-168],[-48,-184],[24,-214],[28,-190],[-46,-240],
    [16,-252],[24,-262],[-46,-270],[14,-296],[-44,-326],[20,-330]].forEach(function(pt,i){
-    var g=new THREE.Group();g.position.set(pt[0],0,pt[1]);
-    g.add(cyl(0.18,0.26,2.2,mat(0x6b4a2f,1),0,1.1,0,7));
-    var crown=i%2?new THREE.Mesh(new THREE.ConeGeometry(2.1,5.6,8),mat(0x2e6b3e,0.95))
-                 :new THREE.Mesh(new THREE.SphereGeometry(2.3,10,8),mat(0x4d8f4a,0.95));
-    crown.position.y=i%2?4.8:4.4;if(!(i%2))crown.scale.y=1.15;
-    crown.castShadow=true;g.add(crown);scene.add(g);
+    scene.add(makeTree(i%2?'conifer':'broadleaf',i+40,pt[0],-0.1,pt[1],
+      i%2?0.92:1.08,i*1.7));
   });
   window.__bubuSeattleCenter={needle:SC_NEEDLE.slice(),mopop:SC_MOPOP.slice(),
     fountain:SC_FOUNTAIN.slice(),arena:SC_ARENA.slice(),monorailStation:SC_MONO.slice()};
@@ -1478,12 +1808,8 @@ yield 'Building Bellevue…';
   for(var ti2=0;ti2<16;ti2++){
     var ta=ti2/16*Math.PI*2,tx=-2+Math.cos(ta)*31.5,tz=Math.sin(ta)*31.5;
     if(tx>17)continue;
-    var tree=new THREE.Group();tree.position.set(tx,0.7,tz);
-    tree.add(cyl(0.18,0.27,2.6,mat(0x6b4a2f,1),0,1.3,0,8));
-    var crown=ti2%2?new THREE.Mesh(new THREE.ConeGeometry(2.2,5.8,9),mat(0x2e6b3e,0.95))
-                   :new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),mat(0x4d8f4a,0.95));
-    crown.position.y=ti2%2?5.2:4.7;crown.castShadow=true;tree.add(crown);
-    park.add(tree);
+    park.add(makeTree(ti2%2?'conifer':'broadleaf',ti2+80,tx,0.6,tz,
+      ti2%2?0.88:1.02,ti2*2.3));
   }
   // Benches facing the falls + park name wall
   [-14,-5,5,14].forEach(function(bz){
@@ -1765,14 +2091,37 @@ yield 'Shaping the terrain…';
       treeSpots.push([x,y,z]);
     }
   });
-  var cone=new THREE.InstancedMesh(new THREE.ConeGeometry(2.1,6.4,8),mat(0x2c5f38,0.95),treeSpots.length);
+  /* Instance the grown conifer variants (one InstancedMesh each,
+     per-instance tint for depth) instead of a cone per tree. The
+     chunk splitter below re-buckets these by area, preserving the
+     instance colours, so off-screen forest still culls. */
+  var forestBuckets=treeVariants.conifer.map(function(){return [];});
   var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
   treeSpots.forEach(function(t,i){
-    var sc=rr(0.8,1.5);e.set(0,rnd()*6.28,0);q.setFromEuler(e);
-    m4.compose(new THREE.Vector3(t[0],t[1]+3*sc,t[2]),q,new THREE.Vector3(sc,sc,sc));
-    cone.setMatrixAt(i,m4);
+    var sc=rr(0.95,1.65);
+    e.set((treeHash(i*13+3)-0.5)*0.05,rnd()*6.28,
+      (treeHash(i*17+5)-0.5)*0.05);q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(t[0],t[1]-0.25*sc,t[2]),q,
+      new THREE.Vector3(sc*(0.92+treeHash(i*19+7)*0.16),sc,
+        sc*(0.92+treeHash(i*23+11)*0.16)));
+    var tint=0.82+treeHash(i*29+13)*0.36;
+    forestBuckets[Math.floor(treeHash(i*7+7)*forestBuckets.length)
+      %forestBuckets.length].push({m:m4.clone(),
+        c:new THREE.Color(tint,tint*(0.96+treeHash(i*37+3)*0.08),tint)});
   });
-  cone.castShadow=true;scene.add(cone);
+  forestBuckets.forEach(function(bucket,bi){
+    if(!bucket.length)return;
+    var forest=new THREE.InstancedMesh(
+      treeVariants.conifer[bi],treeMat,bucket.length);
+    bucket.forEach(function(item,i){
+      forest.setMatrixAt(i,item.m);
+      forest.setColorAt(i,item.c);
+    });
+    forest.instanceMatrix.needsUpdate=true;
+    if(forest.instanceColor)forest.instanceColor.needsUpdate=true;
+    forest.castShadow=true;scene.add(forest);
+  });
+  window.__bubuTrees.forest=treeSpots.length;
   // Viaduct columns under elevated road (outside bridge/tunnel)
   var colMat=mat(0x9aa0a4,0.9),fr=makeFrame();
   for(var s=10;s<TRACK_LEN;s+=23){
@@ -2439,10 +2788,14 @@ function updateLap2Ambient(dt){
   blimp.lookAt(bNext2);
 }
 
-/* Boeing wide-body flyover: it comes out right after the
-   light-rail guideway crosses overhead over the player track
-   (monoOffset is 0 at MONO_S1+83, past Eastside station).
-   A twin-engine wide-body modelled on the Boeing 787 (swept
+/* Boeing wide-body flyover: it comes out shortly after the
+   light rail stops at Eastside station. The train brakes to a
+   stop at MONO_S1-18 roughly 96 m ahead of you at cruise, so
+   you are near MONO_S1-114 when it stops; the jet's nose
+   enters the portrait frame about 57 m later (~2 s at cruise,
+   player near MONO_S1-57), well before the guideway crosses
+   overhead at MONO_S1+83. A twin-engine wide-body modelled
+   on the Boeing 787 (swept
    tapered wings with raked tips, chevron nacelles on pylons
    buried under the wing, upswept tail cone continuing the
    fuselage top line, tall swept fin with dorsal fillet and a
@@ -2463,22 +2816,28 @@ function updateLap2Ambient(dt){
    It CLIMBS the whole way, 150 m up to 250 m over the sweep
    (~10° nose-up), flying 20% faster than the previous level
    version (358 player-metres for the same spatial crossing,
-   lateral rate 1.16 m per player-metre, ~440 m ahead). The
-   climb is what keeps it visually clear of the skyline, not
-   just physically above it: level at 150 m it still crossed
-   BEHIND the downtown towers in screen space — a 112-132 m
-   tower a few hundred metres closer to the camera subtends a
-   higher angle than a 150 m jet behind it, so the airframe
-   visually intersected the buildings. Climbing to 250 m its
-   belly stays well above every rooftop silhouette in the
-   portrait frame (belly ~195 m at mid-crossing vs Columbia
-   Center's ~132 m top, backdrop towers at 112 m), rising
-   across the frame and exiting top-right as the track bends,
-   gone before the player reaches downtown. */
+   lateral rate 1.16 m per player-metre). The whole path is
+   shifted upstream with the earlier appearance — trigger at
+   MONO_S1-60, ~400 m ahead, lateral -270 m -> +145 m — so it
+   crosses the clear sky over the hillside descent and is
+   already high over the downtown approach by mid-crossing,
+   instead of arriving over downtown. The climb is what keeps
+   it visually clear of the skyline, not just physically above
+   it: level at 150 m it still crossed BEHIND the downtown
+   towers in screen space — a 112-132 m tower a few hundred
+   metres closer to the camera subtends a higher angle than a
+   150 m jet behind it, so the airframe visually intersected
+   the buildings. Climbing to 250 m its belly stays well above
+   every rooftop silhouette in the portrait frame (belly
+   ~195 m at mid-crossing, east of downtown, vs Columbia
+   Center's ~132 m top), rising across the frame and exiting
+   top-right, gone before the player reaches downtown. */
 var boeingJet=null;
+var JET_STATION_S=MONO_S1-18; // Eastside station: where the light rail stops
 var JET_CROSS_S=MONO_S1+83; // guideway directly overhead (offset 0)
-var JET_S0=JET_CROSS_S+12,JET_LEN=358; // comes out right after the crossing
-var JET_AHEAD=440,JET_LAT0=-245,JET_LAT1=170,JET_ALT=150,JET_CLIMB=100,JET_FWD=1.14;
+var JET_S0=MONO_S1-60,JET_LEN=358; // nose in ~57 m after the train stops (cruise)
+var JET_AHEAD=400,JET_LAT0=-270,JET_LAT1=145,JET_ALT=150,JET_CLIMB=100,JET_FWD=1.14;
+var JET_SHOW_END=580; // rel where centre, tail and contrails are out of frame
 var jetOrigin=new THREE.Vector3(),jetVel=new THREE.Vector3();
 (function jetPath(){
   var ref=frameAt(JET_S0+JET_LEN/2,makeFrame());
@@ -2700,7 +3059,7 @@ function jetFlyover(rel){
   });
   var apu=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.6,10),grey);
   apu.rotation.x=-Math.PI/2;apu.position.set(0,1.56,-41.2);g.add(apu);
-  /* At ~460 m the distance fog would wash the white airframe
+  /* At ~500 m the distance fog would wash the white airframe
      into the sky; a jet in clear air at altitude stays crisp. */
   g.traverse(function(o){
     if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material])
@@ -2715,20 +3074,23 @@ function jetFlyover(rel){
       Math.hypot(jetVel.x,jetVel.z))*1800/Math.PI)/10,
     straight:true,latRate:(JET_LAT1-JET_LAT0)/JET_LEN,
     headingDeg:Math.round(Math.atan2(jetVel.x,jetVel.z)*180/Math.PI),
-    crossS:Math.round(JET_CROSS_S),afterCross:Math.round(JET_S0-JET_CROSS_S),
+    crossS:Math.round(JET_CROSS_S),stationS:Math.round(JET_STATION_S),
+    triggerVsStation:Math.round(JET_S0-JET_STATION_S),
     prewarmed:false};
 })();
 var _jetNext=new THREE.Vector3();
 function updateBoeingJet(){
   if(!boeingJet)return;
   var rel=dsWrap(player.s,JET_S0);
-  /* Visible window brackets the portrait-frame entry (nose in
-     ~45 m past the trigger, just after the guideway crossing)
-     and exit: climbing, it is still in frame at JET_LEN and
-     only leaves top-right as the camera swings through the
-     downtown bend (~JET_LEN+60, contrails included), so the
-     window runs to JET_LEN+75 and it never pops. */
-  var show=game.lap<2&&rel>-45&&rel<JET_LEN+75; // lap-1 clear sky only
+  /* Visible window brackets the portrait-frame entry and exit:
+     at rel -45 the nose is still off-screen left (NDC x -1.32,
+     shortly after the light rail stops at Eastside), the nose
+     enters near rel +3, and climbing it leaves top-right —
+     centre out near rel 442, but at boost FOV / landscape the
+     tail and contrails linger, so the window runs to
+     JET_SHOW_END (580), where every part is out of frame in
+     portrait, boost and landscape, and it never pops. */
+  var show=game.lap<2&&rel>-45&&rel<JET_SHOW_END; // lap-1 clear sky only
   boeingJet.visible=show;
   if(!show)return;
   jetPosAt(rel,boeingJet.position);
@@ -2760,16 +3122,12 @@ var hillBalloons=[],hillGliders=[],cherryPetals=null;
       var off=side*12.6,x=fr.pos.x+fr.right.x*off,z=fr.pos.z+fr.right.z*off;
       if(x<-88)return;
       treeSpots.push({s:s,off:off});
-      var g=new THREE.Group();g.position.set(x,fr.pos.y-0.4,z);
-      g.add(cyl(0.17,0.26,2.6,mat(0x5a4030,0.95),0,1.3,0,8));
-      var crown=new THREE.Mesh(new THREE.SphereGeometry(2.05,12,10),
-        mat(blossom[Math.floor(rnd()*blossom.length)],0.95));
-      crown.position.y=3.9;crown.scale.y=0.82;crown.castShadow=true;g.add(crown);
-      var crown2=new THREE.Mesh(new THREE.SphereGeometry(1.35,10,8),mat(0xfbd3e0,0.95));
-      crown2.position.set(1.15,3.1,0.5);g.add(crown2);
-      scene.add(g);
+      var ci=Math.floor(rnd()*blossom.length); // keep the scene seed in step
+      scene.add(makeTree('cherry',treeSpots.length+ci*17,x,
+        fr.pos.y-0.5,z,0.98+ci*0.05,s*0.37));
     });
   }
+  window.__bubuTrees.cherry=treeSpots.length;
   /* Cherry-blossom petals floating over the climb — pink snow
      that drifts sideways on the breeze rather than falling
      straight to the ground. One Points cloud spanning the
@@ -3477,7 +3835,8 @@ function plateMaterial(text,bg,fg){
    with frame and C-pillars, roof and rear-deck panels, fender
    haunches, door panels and a dark interior tub, so neither car
    reads hollow or missing its rear glass from the driving view.
-   Applied to both the procedural models and the synced GLB cars. */
+   Procedural stand-ins only — the sourced GLB heroes carry their
+   own complete bodies and glass. */
 function completeHeroBody(g,type,color){
   var paintM=new THREE.MeshPhysicalMaterial({color:color,roughness:0.16,
     metalness:0.12,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.1});
@@ -3758,9 +4117,9 @@ function makeCar(type,color,opts){
     g.add(box(1.3,0.18,0.08,dark,0,0.34,2.43));
     addWheels(1.5,-1.52,0.9,0.94,0.39,0xd8dde2,0.41,5,0.44);
   }
-  else if(type==='p1'){ // McLaren P1 — pink, wing retracted (no spoiler)
+  else if(type==='p1'){ // McLaren P1 — baby pink, wing retracted (no spoiler)
     g.userData.spoiler='none';
-    carbon=mat(0xc2255c,0.38,0.55); // magenta carbon: pink from behind too
+    carbon=mat(0x565a61,0.38,0.55); // grey trim, like the sourced car's lifted dark texture
     g.add(profileBody([[-2.4,0.3],[-2.45,0.72],[-2.32,0.91],[-1.5,0.97],[-0.3,0.91],
       [0.9,0.79],[1.9,0.59],[2.44,0.4],[2.46,0.28]],2.08,paint,0.12));
     // teardrop glass canopy + roof snorkel scoop
@@ -3778,7 +4137,7 @@ function makeCar(type,color,opts){
     completeHeroBody(g,'p1',color);
     // flush rear deck: centre channel + mesh engine cover, NO wing
     var deck=box(0.94,0.07,1.2,carbon,0,1.1,-1.72);deck.rotation.x=-0.05;g.add(deck);
-    g.add(box(0.8,0.05,0.8,mat(0xd6336c,0.6,0.3),0,1.13,-1.62)); // pink mesh cover
+    g.add(box(0.8,0.05,0.8,mat(0x3a3f45,0.6,0.3),0,1.13,-1.62)); // dark mesh cover
     var lipP=box(1.74,0.06,0.36,paint,0,1.08,-2.51);lipP.rotation.x=-0.14;g.add(lipP);
     // signature thin LED strip outlining the top of the rear haunches
     [-1,1].forEach(function(s){
@@ -3786,7 +4145,7 @@ function makeCar(type,color,opts){
                 [s*1.02,0.94,-2.64],[s*1.07,0.72,-2.57],[s*1.05,0.56,-2.52]],0.03);
     });
     // open black mesh rear face, centre dual exhausts, yellow plate
-    g.add(box(1.94,0.74,0.1,mat(0xd6336c,0.6,0.3),0,0.63,-2.66)); // pink mesh rear face
+    g.add(box(1.94,0.74,0.1,mat(0x3a3f45,0.6,0.3),0,0.63,-2.66)); // dark mesh rear face
     g.add(box(1.5,0.1,0.06,carbon,0,1.04,-2.68));
     exhaustTip(-0.15,0.86,-2.72,0.09,1,mat(0xb08d5f,0.3,0.95));
     exhaustTip(0.15,0.86,-2.72,0.09,1,mat(0xb08d5f,0.3,0.95));
@@ -3877,8 +4236,8 @@ function makeCar(type,color,opts){
   return g;
 }
 var CAR_DEFS=[
-  {type:'nsx',color:0xf5b800,name:'Honda NSX'}, // factory Spa Yellow Pearl
-  {type:'p1',color:0xff5da2,name:'McLaren P1'}, // pink
+  {type:'nsx',color:0xf0c800,name:'Honda NSX'}, // factory Spa Yellow Pearl
+  {type:'p1',color:0xffb6c1,name:'McLaren P1'}, // baby pink, matching the sourced car's recolored texture
   {type:'aventador',color:0x1da3e8,name:'Lamborghini Aventador'}
 ];
 
@@ -3890,20 +4249,51 @@ yield 'Parking your car…';
    when you come up behind it. None of them rubber-band, boost to catch
    you, block, or change lanes into you. */
 var player={s:134,lat:0,latTarget:0,latVel:0,speed:0,carIndex:0,mesh:null,frame:makeFrame()};
-/* High-detail selectable cars: the fixed hero cars synced from the
-   Three.js Model Viewer — the same assets/cars.glb's integrated-spoiler
-   brake light is a continuous strip across the blade dropping down
-   both ends into the tail-light band, one complete loop. The load
-   callback below verifies both in the decoded model (no 'seat'
-   meshes at all; a full-width ledRed loop mesh on the NSX), hides
-   the remaining interior tub so nothing shows from the driving
-   angle, and repaints the NSX in factory Spa Yellow Pearl. The
-   procedural makeCar models are only an instant stand-in until the
-   GLB decodes, then the player car swaps to the GLB car. The swap
-   must never be seen: the loading screen is held until the GLB
-   settles (see the build driver), so the first car revealed on the
+/* The hero car runs 10% oversize: the game is stylized, not chasing
+   photorealism or real-world proportions, so whichever of the three
+   selectable cars you pick reads bigger and bolder than the traffic
+   around it. Applied uniformly in buildPlayerCar (GLB car and
+   procedural stand-in alike) about the ground line, so the wheels
+   stay planted and the blob shadow / boost flames scale with it. */
+var HERO_CAR_SCALE=1.1;
+/* High-detail selectable cars, all sourced models tuned in the
+   NSX Model Viewer and credited in the Info page: the Honda NSX
+   is the 1990 NSX by Lexyc16 on Sketchfab (CC BY 4.0), using
+   ONLY its 25k-triangle version (assets/nsx1990-25k.glb, 24,479
+   tris — never the original / 100k / 50k versions); the McLaren
+   P1 is the "Mclaren P1 Purple" by asimtipsbangla on Sketchfab
+   (CC BY 4.0), 10,107 tris (assets/p1p-orig.glb, byte-identical
+   to the viewer's optimized/p1p-orig.glb) — its body texture was
+   recolored in the viewer from purple to baby pink #ffb6c1 with
+   the near-black carbon/trim lifted to dark grey (red
+   taillights and the glass canopy untouched, headlights baked
+   into that same texture so they still read dark), and its
+   wheels/interior texture is brightened x2 at load below, the
+   viewer's one material override for this car; the Lamborghini
+   Aventador is the sourced model by Outlaw Games on Sketchfab
+   (CC BY-NC 4.0; 211,767 tris original), using ONLY its
+   50k-triangle version (assets/aventador-50k.glb, 49,634 tris —
+   never the original / 25k / 10k versions). The load callbacks
+   below repaint ONLY the 1990's main body paint (Material.003,
+   the near-white clearcoat body shell) in Spa Yellow Pearl
+   #F0C800 — the same yellow the previous NSX wore — brighten the
+   P1's wheels/interior texture, and apply the Aventador's 16
+   material overrides tuned in the model viewer (Bubu Car blue
+   #1da3e8 paint with metalness dropped so the blue shows under
+   game lighting, cleared headlight lens so the lamps show
+   through, translucent windows, spoked wheels, red Y-shaped
+   tail lights); the GLBs themselves are untouched. All three
+   sourced cars keep their own rear window glass and tail
+   lights. Each is normalized to the SAME size (5.2 m length,
+   ground line and centre) before the uniform HERO_CAR_SCALE
+   upscale every selectable car gets, so all three heroes match
+   each other and driving behaviour is unchanged. The procedural
+   makeCar models are only an instant stand-in until the GLBs
+   decode, then the player car swaps to the GLB car. The swap
+   must never be seen: the loading screen is held until the GLBs
+   settle (see the build driver), so the first car revealed on the
    select screen is already the GLB car — no jarring mesh pop
-   mid-selection. If the GLB somehow arrives after that wait times
+   mid-selection. If a GLB somehow arrives after that wait times
    out, the swap is deferred until driving starts instead. */
 var glbCars=null;
 function buildPlayerCar(){
@@ -3911,11 +4301,28 @@ function buildPlayerCar(){
   var def=CAR_DEFS[player.carIndex];
   if(glbCars&&glbCars[def.type]){
     var g=glbCars[def.type].clone(true);
-    // The continuous spoiler brake-light loop is baked into the synced
-    // GLB itself (verified at load) — no overlay strip needed.
-    if(def.type==='nsx')
-      g.userData.spoilerLoop=!!(window.__bubuGLB&&window.__bubuGLB.spoilerLoop);
-    if(def.type==='nsx'||def.type==='p1')completeHeroBody(g,def.type,def.color);
+    if(def.type==='nsx'){
+      // The 1990 model carries its own rear window glass, complete
+      // body and full-width tail-light band — no completion panels
+      // (they were shaped for the previous NSX and would clash).
+      g.userData.rearGlass=true;g.userData.bodyComplete=true;
+      g.userData.tailBand=!!(window.__bubuGLB&&window.__bubuGLB.nsxTailBand);
+    }
+    if(def.type==='aventador'){
+      // The Outlaw model carries its own rear window glass,
+      // complete angular rear and Y-shaped tail lights — no
+      // completion panels (they were shaped for other cars).
+      g.userData.rearGlass=true;g.userData.bodyComplete=true;
+      g.userData.tailLights=!!(window.__bubuGLB&&window.__bubuGLB.aventadorTail);
+    }
+    if(def.type==='p1'){
+      // The Purple P1 model carries its own glass canopy, complete
+      // body and red taillights baked into its recolored texture —
+      // no completion panels (they were shaped for the previous
+      // P1 and would clash with this body).
+      g.userData.rearGlass=true;g.userData.bodyComplete=true;
+      g.userData.tailLights=!!(window.__bubuGLB&&window.__bubuGLB.p1BodyTexture);
+    }
     g.userData.seatsRemoved=true;
     g.userData.fromGLB=true;
     var wheels=[];
@@ -3941,6 +4348,10 @@ function buildPlayerCar(){
   }else{
     player.mesh=makeCar(def.type,def.color,{accent:def.accent,bubu:true,player:true,shiny:true});
   }
+  // 10% oversize hero (see HERO_CAR_SCALE): uniform, about the
+  // ground line at the group origin, so wheels stay on the road.
+  player.mesh.scale.setScalar(HERO_CAR_SCALE);
+  player.mesh.userData.heroScale=HERO_CAR_SCALE;
   scene.add(player.mesh);
 }
 buildPlayerCar();
@@ -3951,53 +4362,37 @@ try{
   dracoLoader.setWorkerLimit(2);
   var gltfLoader=new THREE.GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
-  gltfLoader.load('assets/cars.glb',function(gltf){
-    glbCars={};var tris=0,seatMeshes=0,interiorHidden=0,spoilerLoop=false,nsxPaint=null,p1Paint=null;
-    gltf.scene.children.forEach(function(node){
-      glbCars[node.name]=node;
-      node.traverse(function(o){
-        if(!o.isMesh)return;
-        if(o.geometry&&o.geometry.index)tris+=o.geometry.index.count/3;
-        var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
-        mats.forEach(function(m){
-          // Seats are gone from the synced GLB; count any 'seat' mesh
-          // so the self-test proves it, and hide the interior tub so
-          // nothing is visible through the glass from the driving angle.
-          if(m.name==='seat'){seatMeshes++;o.visible=false;}
-          if(m.name==='interior'){interiorHidden++;o.visible=false;}
-          if(m.name==='paint_nsx'){ // factory Spa Yellow Pearl
-            m.color.setHex(0xf5b800);nsxPaint='#'+m.color.getHexString();
-          }
-          if(m.name==='paint_p1'){ // pink McLaren P1
-            m.color.setHex(0xff5da2);p1Paint='#'+m.color.getHexString();
-          }
-          if(node.name==='p1'&&(m.name==='carbon'||m.name==='dark'||m.name==='mesh')){
-            // shared materials: clone before tinting so the other
-            // hero cars keep their black carbon; deep magenta makes
-            // the P1 read pink from the driving view
-            var tinted=m.clone();tinted.color.setHex(m.name==='mesh'?0xd6336c:0xc2255c);
-            tinted.map=null;tinted.normalMap=null;tinted.needsUpdate=true; // dark weave texture would swallow the pink
-            if(Array.isArray(o.material))o.material[o.material.indexOf(m)]=tinted;
-            else o.material=tinted;
-          }
-          // NSX loop light: a ledRed mesh spanning the full width of
-          // the spoiler blade and dropping to the tail band.
-          if(node.name==='nsx'&&m.name==='ledRed'&&o.geometry){
-            o.geometry.computeBoundingBox();
-            var bb=o.geometry.boundingBox;
-            if(bb.max.x-bb.min.x>2.0&&bb.max.y-bb.min.y>0.2)spoilerLoop=true;
-          }
-        });
-      });
-    });
-    window.__bubuGLB={loaded:true,settled:true,tris:Math.round(tris),
-      cars:Object.keys(glbCars),seatsRemoved:seatMeshes===0,
-      seatMeshes:seatMeshes,interiorHidden:interiorHidden,
-      spoilerLoop:spoilerLoop,nsxPaint:nsxPaint,p1Paint:p1Paint,playerUsingGLB:false,
+  glbCars={};
+  var glbState={pending:3,errors:[],tris:0,seatMeshes:0,
+    nsxTris:0,nsxPaint:null,nsxTailBand:false,nsxRearGlass:false,
+    nsxLength:0,p1Tris:0,p1Paint:null,p1BodyTexture:false,p1Brighten:0,
+    p1Length:0,aventadorTris:0,aventadorPaint:null,aventadorTail:false,
+    aventadorRearGlass:false,aventadorHeadlight:false,aventadorOverrides:0,
+    aventadorLength:0};
+  function glbSettled(){
+    glbState.pending--;
+    var done=glbState.pending<=0;
+    window.__bubuGLB={loaded:done&&glbState.errors.length===0,settled:done,
+      error:glbState.errors.length?glbState.errors.join('; '):undefined,
+      tris:Math.round(glbState.tris),nsxTris:Math.round(glbState.nsxTris),
+      cars:Object.keys(glbCars),seatsRemoved:glbState.seatMeshes===0,
+      seatMeshes:glbState.seatMeshes,
+      nsxPaint:glbState.nsxPaint,nsxTailBand:glbState.nsxTailBand,
+      nsxRearGlass:glbState.nsxRearGlass,
+      nsxLength:glbState.nsxLength,p1Tris:Math.round(glbState.p1Tris),
+      p1Paint:glbState.p1Paint,p1BodyTexture:glbState.p1BodyTexture,
+      p1Brighten:glbState.p1Brighten,p1Length:glbState.p1Length,
+      aventadorTris:Math.round(glbState.aventadorTris),
+      aventadorPaint:glbState.aventadorPaint,aventadorTail:glbState.aventadorTail,
+      aventadorRearGlass:glbState.aventadorRearGlass,
+      aventadorHeadlight:glbState.aventadorHeadlight,
+      aventadorOverrides:glbState.aventadorOverrides,
+      aventadorLength:glbState.aventadorLength,
+      playerUsingGLB:!!(player.mesh&&player.mesh.userData.fromGLB),
       swapDeferred:false};
     if(window.__bubuRevealed&&typeof game!=='undefined'&&game&&game.selecting){
       // The loading-screen wait timed out and revealed the procedural
-      // stand-in before the GLB arrived. Don't pop the mesh in the
+      // stand-in before the GLBs arrived. Don't pop the mesh in the
       // middle of car selection — swap when driving starts (a car
       // change rebuilds from the GLB anyway, on the user's action).
       window.__bubuGLB.swapDeferred=true;
@@ -4005,8 +4400,231 @@ try{
       buildPlayerCar(); // swap in the high-detail GLB car, still hidden
       window.__bubuGLB.playerUsingGLB=!!(player.mesh&&player.mesh.userData.fromGLB);
     }
+  }
+  // McLaren P1 Purple by asimtipsbangla (Sketchfab, CC BY 4.0) —
+  // 10,107 tris, byte-identical to the model viewer's
+  // optimized/p1p-orig.glb. Its body texture (car_body_main) was
+  // recolored in the viewer: purple paint to baby pink #ffb6c1
+  // (NOT the old game's magenta #ff5da2) and near-black
+  // carbon/trim lifted to dark grey, with the red taillights and
+  // glass canopy untouched; the headlights are baked into that
+  // same texture, so they still read dark and cannot be lifted
+  // on their own. The viewer's one material override for this
+  // car is applied below: the wheels/interior texture
+  // (Tex_0864_0.dds.003) brightened x2 so the rims show. The
+  // black panel-gap lines (Tex_1044_0.dds) stay black by design.
+  // Orientation: the source front is +Z, which already matches
+  // the game's front +Z (NSX, Aventador and the procedural cars
+  // all nose +Z, tail -Z), so no rotation is applied here. The
+  // viewer's rotY of 180 degrees existed only to match the main
+  // P1's -Z front in the viewer; applying it in game would point
+  // this car's nose backwards. Normalized to the SAME size as
+  // the NSX and Aventador: 5.2 m long, centred on x=0 / z=-0.12,
+  // wheels on y=0 — then buildPlayerCar's HERO_CAR_SCALE makes
+  // it 5.72 m in game, like the other two heroes, so position
+  // and driving behaviour are unchanged.
+  gltfLoader.load('assets/p1p-orig.glb',function(gltf){
+    var model=gltf.scene;
+    var seen={};
+    model.traverse(function(o){
+      if(!o.isMesh)return;
+      if(/seat/i.test(o.name))glbState.seatMeshes++;
+      if(o.geometry&&o.geometry.index){
+        glbState.tris+=o.geometry.index.count/3;
+        glbState.p1Tris+=o.geometry.index.count/3;
+      }
+      var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+      mats.forEach(function(m){
+        if(seen[m.uuid])return;seen[m.uuid]=true; // brighten once only
+        // The recolored body texture itself: baby pink paint,
+        // dark-grey trim, red taillights, glass canopy.
+        if(m.name==='car_body_main'&&m.map){
+          glbState.p1BodyTexture=true;glbState.p1Paint='#ffb6c1';
+        }
+        // Wheels/interior texture brightened x2 (viewer override).
+        // NOTE: this mesh also carries the wheels, so unlike the
+        // old P1's interior tub it must never be hidden.
+        if(m.name==='Tex_0864_0.dds.003'){
+          m.color.multiplyScalar(2);glbState.p1Brighten=2;
+        }
+        if('transmission' in m&&m.transmission>0){m.transmission=0;m.needsUpdate=true;}
+      });
+    });
+    var box=new THREE.Box3().setFromObject(model,true); // exact per-vertex box
+    var size=box.getSize(new THREE.Vector3());
+    var centre=box.getCenter(new THREE.Vector3());
+    var scale=5.2/size.z; // SAME size as the NSX + Aventador, before HERO_CAR_SCALE
+    glbState.p1Length=size.z*scale;
+    var wrap=new THREE.Group();wrap.name='p1';
+    // Scale baked into the model node, wrapper unscaled, so the
+    // blob shadow and boost flames added to the wrapper keep the
+    // same size/anchors as on the other hero cars. The joined
+    // source meshes carry no separate wheel nodes, so the wheels
+    // do not spin separately (same as the Aventador).
+    model.scale.setScalar(scale);
+    model.position.set(-centre.x*scale,-box.min.y*scale,-0.12-centre.z*scale);
+    wrap.add(model);
+    // Boost-flame anchors at the P1's central dual exhaust tips.
+    wrap.userData.exhausts=[[-0.16,0.82,-2.80],[0.16,0.82,-2.80]];
+    glbCars.p1=wrap;
+    glbSettled();
   },undefined,function(err){
-    window.__bubuGLB={loaded:false,settled:true,error:String(err&&err.message||err)};
+    glbState.errors.push('p1p-orig.glb: '+String(err&&err.message||err));glbSettled();
+  });
+  // Honda NSX 1990 by Lexyc16 (Sketchfab, CC BY 4.0) — ONLY the
+  // 25k-triangle version (24,479 tris). Front is +Z, matching the
+  // game; the model is normalized to the previous NSX's footprint:
+  // 5.2 m long, centred on x=0 / z=-0.12, wheels on y=0 — then
+  // buildPlayerCar's HERO_CAR_SCALE makes it 5.72 m in game, like
+  // the other two heroes.
+  gltfLoader.load('assets/nsx1990-25k.glb',function(gltf){
+    var model=gltf.scene;
+    model.traverse(function(o){
+      if(!o.isMesh)return;
+      if(/seat/i.test(o.name))glbState.seatMeshes++;
+      if(o.geometry&&o.geometry.index){
+        glbState.tris+=o.geometry.index.count/3;
+        glbState.nsxTris+=o.geometry.index.count/3;
+      }
+      var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+      mats.forEach(function(m){
+        // ONLY the main body paint changes: Material.003 is the
+        // near-white clearcoat body shell. Spa Yellow Pearl
+        // #F0C800, the same yellow the previous Bubu Car NSX wore. The other
+        // white clearcoat (Material.023, wheel rims) is untouched,
+        // as are clearcoat/roughness/metalness.
+        if(m.name==='Material.003'){
+          m.color.setHex(0xf0c800);glbState.nsxPaint='#'+m.color.getHexString();
+        }
+        // The model's glass uses transmission, which would force a
+        // full transmission render pass every frame on a phone.
+        // Keep its colour/opacity, drop the transmission.
+        if('transmission' in m&&m.transmission>0){m.transmission=0;m.needsUpdate=true;}
+        // Rear window glass (Material.004) and the full-width
+        // tail-light band (Material.009, textured + emissive) are
+        // the model's own — verify both are present for the test.
+        if(m.name==='Material.004')glbState.nsxRearGlass=true;
+        if(m.name==='Material.009'&&o.geometry){
+          o.geometry.computeBoundingBox();
+          var bb=o.geometry.boundingBox;
+          if(bb.max.x-bb.min.x>0.9)glbState.nsxTailBand=true; // spans the rear
+        }
+      });
+    });
+    var box=new THREE.Box3().setFromObject(model,true); // exact per-vertex box
+    var size=box.getSize(new THREE.Vector3());
+    var centre=box.getCenter(new THREE.Vector3());
+    var scale=5.2/size.z; // previous NSX length, before HERO_CAR_SCALE
+    glbState.nsxLength=size.z*scale; // 5.2 — the Aventador matches this
+    var wrap=new THREE.Group();wrap.name='nsx';
+    // Scale baked into the model node, wrapper unscaled, so the
+    // blob shadow and boost flames added to the wrapper keep the
+    // same size/anchors as on the other hero cars.
+    model.scale.setScalar(scale);
+    model.position.set(-centre.x*scale,-box.min.y*scale,-0.12-centre.z*scale);
+    wrap.add(model);
+    // Boost-flame anchors at the 1990's dual exhaust tips.
+    wrap.userData.exhausts=[[-0.68,0.26,-2.80],[0.68,0.26,-2.80]];
+    glbCars.nsx=wrap;
+    glbSettled();
+  },undefined,function(err){
+    glbState.errors.push('nsx1990-25k.glb: '+String(err&&err.message||err));glbSettled();
+  });
+  // Lamborghini Aventador by Outlaw Games (Sketchfab, CC BY-NC
+  // 4.0) — ONLY the 50k-triangle version (49,634 tris; the
+  // original is 211,767). The model's front is +X (its RED_GLASS
+  // Y-shaped tail lights and plate sit at the -X end), so it is
+  // rotated -90 degrees about Y to the game's front +Z. It is
+  // normalized to the SAME size as the NSX: 5.2 m long, centred
+  // on x=0 / z=-0.12, wheels on y=0 — then buildPlayerCar's
+  // HERO_CAR_SCALE makes it 5.72 m in game, like the other two
+  // heroes, so scale, position and driving behaviour match.
+  gltfLoader.load('assets/aventador-50k.glb',function(gltf){
+    var model=gltf.scene;
+    // The 16 material overrides tuned in the model viewer,
+    // applied at load; the GLB is untouched. 'brighten'
+    // multiplies the material's current colour (for textured
+    // materials, where .color multiplies the texture). They
+    // brighten the model's overly dark materials to realistic
+    // values under the in-game lighting, which has no env map
+    // for metallic surfaces to reflect: Bubu Car blue paint with
+    // metalness dropped, the black-tinted window / headlight
+    // lens cleared so the lamp units show through, translucent
+    // windows, spoked wheels and red tail lights.
+    var OVERRIDES={
+      'RED_PAINT':{color:0x1da3e8,metalness:0},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Window_Material':{color:0x8a9aac,opacity:0.3},
+      'RED_GLASS':{color:0xff2222,opacity:0.65},
+      'ORANGE_GLASS':{color:0xff9a1f,opacity:0.65},
+      'PAINT_BLACK':{color:0x2e3238,metalness:0},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Base_Material':{color:0x2e3238},
+      'PLASTIC':{color:0x565a61,metalness:0.1},
+      'Lamborghini_AventadorSVJRewardRecycled_2019_Wheel2A_3D_3DWheel2A_Material':{color:0x5f646c,metalness:0.1},
+      'Lamborghini_AventadorLP7504Superveloce_2015CalliperGloss_Material':{color:0x3a3d42,metalness:0.2},
+      'Lamborghini_AventadorSVJRewardRecycled_2019LightA_Material':{brighten:2.5,metalness:0.1},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Carbon1_Material':{brighten:3.5,metalness:0.2},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Grille1A_Material':{brighten:2.5,metalness:0.15},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Grille2A_Material':{brighten:1.5,metalness:0.2},
+      'Lamborghini_AventadorSVJRewardRecycled_2019Grille3A_Material':{brighten:2.5,metalness:0.15},
+      'Lamborghini_AventadorSVJRewardRecycled_2019EngineA_Material':{brighten:1.4,metalness:0.2},
+      'Lamborghini_AventadorSVJRewardRecycled_2019InteriorA_Material':{brighten:1.4,metalness:0.2}
+    };
+    var seen={};
+    model.traverse(function(o){
+      if(!o.isMesh)return;
+      if(/seat/i.test(o.name))glbState.seatMeshes++;
+      if(o.geometry&&o.geometry.index){
+        glbState.tris+=o.geometry.index.count/3;
+        glbState.aventadorTris+=o.geometry.index.count/3;
+      }
+      var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+      mats.forEach(function(m){
+        if(seen[m.uuid])return;seen[m.uuid]=true; // brighten once only
+        var spec=OVERRIDES[m.name];
+        if(spec){
+          if(spec.color!=null)m.color.setHex(spec.color);
+          if(spec.brighten!=null)m.color.multiplyScalar(spec.brighten);
+          if(spec.metalness!=null)m.metalness=spec.metalness;
+          if(spec.opacity!=null){m.opacity=spec.opacity;m.transparent=true;}
+          glbState.aventadorOverrides++;
+        }
+        // The model's glass uses transmission, which would force
+        // a full transmission render pass every frame on a phone.
+        // Keep its colour/opacity (the tuned overrides above),
+        // drop the transmission — same as the 1990 NSX.
+        if('transmission' in m&&m.transmission>0){m.transmission=0;m.needsUpdate=true;}
+        // Verify the tuned pieces are present for the test: blue
+        // paint, red Y-shaped tail lights (RED_GLASS), rear
+        // window glass (Window material, cleared lens) and the
+        // brightened headlight lamp units (LightA).
+        if(m.name==='RED_PAINT')glbState.aventadorPaint='#'+m.color.getHexString();
+        if(m.name==='RED_GLASS')glbState.aventadorTail=true;
+        if(m.name==='Lamborghini_AventadorSVJRewardRecycled_2019Window_Material')
+          glbState.aventadorRearGlass=true;
+        if(m.name==='Lamborghini_AventadorSVJRewardRecycled_2019LightA_Material')
+          glbState.aventadorHeadlight=true;
+      });
+    });
+    model.rotation.y=-Math.PI/2; // model front +X -> game front +Z
+    var box=new THREE.Box3().setFromObject(model,true); // exact per-vertex box
+    var size=box.getSize(new THREE.Vector3());
+    var centre=box.getCenter(new THREE.Vector3());
+    var scale=5.2/size.z; // SAME size as the NSX, before HERO_CAR_SCALE
+    glbState.aventadorLength=size.z*scale;
+    var wrap=new THREE.Group();wrap.name='aventador';
+    // Scale baked into the model node, wrapper unscaled, so the
+    // blob shadow and boost flames added to the wrapper keep the
+    // same size/anchors as on the other hero cars.
+    model.scale.setScalar(scale);
+    model.position.set(-centre.x*scale,-box.min.y*scale,-0.12-centre.z*scale);
+    wrap.add(model);
+    // Boost-flame anchors at the Aventador's central twin
+    // exhaust tips on the angular rear.
+    wrap.userData.exhausts=[[-0.40,0.50,-2.80],[0.40,0.50,-2.80]];
+    glbCars.aventador=wrap;
+    glbSettled();
+  },undefined,function(err){
+    glbState.errors.push('aventador-50k.glb: '+String(err&&err.message||err));glbSettled();
   });
 }catch(e){window.__bubuGLB={loaded:false,settled:true,error:String(e&&e.message||e)};}
 
@@ -4265,7 +4883,10 @@ function stepLane(dir){
   player.latTarget=LANES[next];
 }
 
-/* Car selection screen (start only — the ☰ menu cannot change car) */
+/* Car selection screen: shown at the start and whenever the run is
+   reset (↺ Restart / DRIVE AGAIN), so resetting always passes back
+   through car selection. There is no way to change car mid-drive
+   without resetting. */
 var selectFirstStart=true;
 function chooseCar(i){
   player.carIndex=i;buildPlayerCar();
@@ -4309,7 +4930,15 @@ window.__bubuSelect={open:openSelection,choose:chooseCar,start:startDrive,
 /* Menu / buttons */
 var menuWrap=document.getElementById('menuWrap');
 document.getElementById('menuBtn').addEventListener('click',function(){initAudio();menuWrap.classList.toggle('open');});
-document.getElementById('restartBtn').addEventListener('click',function(){resetGame();toast('↺ Seattle Cruise — GO!');popup('GO!','#7dff8a');});
+/* Reset = back to car selection: reset the run first so selection
+   opens on the start straight in daylight (current car stays
+   preselected), then DRIVE! starts the fresh run with GO. */
+function resetToSelection(){
+  menuWrap.classList.remove('open');
+  resetGame();
+  openSelection(true);
+}
+document.getElementById('restartBtn').addEventListener('click',resetToSelection);
 document.getElementById('soundBtn').addEventListener('click',function(){
   audio.on=!audio.on;this.textContent=audio.on?'🔊 Sound':'🔇 Muted';
 });
@@ -4331,7 +4960,7 @@ document.getElementById('infoBtn').addEventListener('click',function(){openInfo(
 document.getElementById('infoClose').addEventListener('click',function(){
   game.paused=false;game.started=true;initAudio();
   document.getElementById('infoOverlay').classList.remove('show');});
-document.getElementById('againBtn').addEventListener('click',function(){resetGame();popup('GO!','#7dff8a');});
+document.getElementById('againBtn').addEventListener('click',resetToSelection);
 
 /* ================= Placement ================= */
 var _look=new THREE.Vector3();
@@ -4588,7 +5217,9 @@ function optimiseStaticScene(){
       m4.premultiply(im.matrixWorld);
       pos.setFromMatrixPosition(m4);
       var key=Math.floor(pos.x/CHUNK_SIZE)+','+Math.floor(pos.z/CHUNK_SIZE);
-      (buckets[key]=buckets[key]||[]).push(m4.clone());
+      (buckets[key]=buckets[key]||[]).push({m:m4.clone(),
+        c:im.instanceColor?new THREE.Color().fromArray(
+          im.instanceColor.array,i*3):null});
     }
     var keys=Object.keys(buckets);
     if(keys.length<=1)return;
@@ -4596,8 +5227,12 @@ function optimiseStaticScene(){
     keys.forEach(function(key){
       var mats=buckets[key];
       var part=new THREE.InstancedMesh(im.geometry,im.material,mats.length);
-      mats.forEach(function(mm,i){part.setMatrixAt(i,mm);});
+      mats.forEach(function(mm,i){
+        part.setMatrixAt(i,mm.m);
+        if(mm.c)part.setColorAt(i,mm.c);
+      });
       part.instanceMatrix.needsUpdate=true;
+      if(part.instanceColor)part.instanceColor.needsUpdate=true;
       part.castShadow=im.castShadow;part.receiveShadow=im.receiveShadow;
       part.matrixAutoUpdate=false;part.name='instanced-chunk';
       if(part.computeBoundingSphere)part.computeBoundingSphere();
@@ -4881,7 +5516,7 @@ function step(dt){
       if(!LITE&&game.lap<2&&biplaneMode==='flyover') // smoke trail through the flyover
         dustPuffs.spawn(bPos.x,bPos.y-0.6,bPos.z,0,0.5,0,1.35,0xffffff,-0.15);
     }
-    updateBoeingJet(); // wide-body out right after the light-rail crossing
+    updateBoeingJet(); // wide-body out shortly after the light rail stops
     // Sailboats + kayaks bobbing and drifting in the bay
     bayBoats.forEach(function(bt){
       bt.g.position.x=bt.baseX+Math.sin(elapsed*0.06+bt.phase)*13; // hold station beside the deck
@@ -4937,8 +5572,15 @@ function step(dt){
      start straight; FOV 68 (was 64) buys the extra top/bottom margin so
      neither the Needle tip nor the car's rear bumper crowds an edge. --- */
   var f=player.frame,sel=!!game.selecting;
-  var back=sel?8.8:12.2+((game.boosting>0||game.padBoost>0)?1.6:0),height=sel?2.7:6.6;
-  var sway=sel?(REDUCED?1.7:Math.sin(elapsed*0.4)*2.1):0; // slow rear 3/4 sway
+  /* Portrait selection framing: pull back, sit a little higher and
+     sway less, so the whole car stays in the clear middle band —
+     below the title/name in the sky, above the choices + DRIVE
+     panel — instead of text overlapping it (see portrait CSS). */
+  var portraitSel=sel&&window.innerWidth<window.innerHeight;
+  var back=sel?(portraitSel?10.4:8.8):12.2+((game.boosting>0||game.padBoost>0)?1.6:0),
+      height=sel?(portraitSel?3.1:2.7):6.6;
+  var sway=sel?(REDUCED?(portraitSel?0.9:1.7)
+    :Math.sin(elapsed*0.4)*(portraitSel?1.15:2.1)):0; // slow rear 3/4 sway
   var wantPos=f.pos.clone().addScaledVector(f.tan,-back).addScaledVector(f.right,player.lat+sway);
   wantPos.y=f.pos.y+height;
   if(!camInit){camPos.copy(wantPos);camInit=true;}
@@ -4949,8 +5591,8 @@ function step(dt){
     camera.position.x+=(Math.random()-0.5)*sh;
     camera.position.y+=(Math.random()-0.5)*sh;
   }
-  camLook.copy(f.pos).addScaledVector(f.tan,sel?0.2:10).addScaledVector(f.right,player.lat);
-  camLook.y=f.pos.y+(sel?0.72:2.6);
+  camLook.copy(f.pos).addScaledVector(f.tan,sel?(portraitSel?0.6:0.2):10).addScaledVector(f.right,player.lat);
+  camLook.y=f.pos.y+(sel?(portraitSel?0.05:0.72):2.6);
   camera.lookAt(camLook);
   var fovWant=(game.boosting>0||game.padBoost>0)?78:68;
   if(bloomPass&&!LITE)bloomPass.strength+=(((game.boosting>0||game.padBoost>0)?0.42:0.2)+nightT*0.3-bloomPass.strength)*Math.min(1,dt*5);
@@ -4983,7 +5625,9 @@ function collide(other){
   // Other cars make room, so contact only happens if you steer into one.
   // Keep it gentle: a soft nudge apart, the other car moves away, and
   // you never lose boost meter.
-  if(Math.abs(ds)<4.7&&Math.abs(dLat)<1.85&&game.bumpCd<=0&&!game.over){
+  // Bump box grows with the 10%-oversize hero (traffic is unchanged,
+  // so the combined half-extents grow ~5%): 4.7->4.95 m, 1.85->1.94 m.
+  if(Math.abs(ds)<4.95&&Math.abs(dLat)<1.94&&game.bumpCd<=0&&!game.over){
     game.bumpCd=0.9;game.shake=0.35;
     player.speed=Math.min(player.speed,other.speed+1.5);
     player.latTarget=Math.max(-5.6,Math.min(5.6,player.lat+(dLat>0?-1.8:1.8)));
@@ -5089,6 +5733,16 @@ function runTrackTest(){
     ' petals floating like pink snow — slow settle, wide lateral '+
     'sweeps and bobbing on the breeze, never dropping straight down · '+
     'Kerry Park viewpoint with telescopes at the crest');
+  var trees=window.__bubuTrees||{};
+  check('Procedural trees, no cones or lollipop balls',
+    trees.variants>=12&&trees.archetypes===4&&
+    trees.roadside>200&&trees.forest>200&&trees.cherry>=10,
+    trees.variants+' unique seeded trees grown in-house (broadleaf, '+
+    'Douglas-fir conifer, poplar, cherry) with recursive/whorled '+
+    'branching and displaced foliage clusters — '+trees.roadside+
+    ' roadside, '+trees.forest+' hillside forest firs instanced, '+
+    trees.cherry+' cherry trees on the climb; still stylized, '+
+    'silhouettes from branch structure instead of cone/ball crowns');
   var flyMid=biplaneFlyover((BRIDGE_S1-BRIDGE_S0)/2);
   check('Biplane flyover in front of you on the bridge',
     !!biplane&&biplane.scale.x>1.3&&!!biplane.getObjectByName('towBanner')&&
@@ -5125,11 +5779,18 @@ function runTrackTest(){
     return p.project(jetCam);
   }
   var jetIn=jetNdc(55),jetBelly=jetNdc(JET_LEN/2,-5),jetOut=jetNdc(330);
-  check('Boeing 787 comes out right after the light-rail crossing',
+  var jetPre=jetNdc(-45); // visible-window start: still off-screen left
+  /* Nose enters the portrait frame near rel +3; at cruise the
+     light rail stops when the player is monoSim.stopGap metres
+     short of Eastside station (JET_STATION_S). */
+  var jetEntryAfterStop=(JET_S0+3)-(JET_STATION_S-monoSim.stopGap);
+  check('Boeing 787 comes out shortly after the light rail stops',
     !!boeingJet&&jetParts>=8&& // merged by material in the optimiser
     !!window.__bubuJet&&window.__bubuJet.prewarmed&& // GPU pre-warmed at load: no first-appearance pause
     Math.abs(monoOffset(JET_CROSS_S))<1&& // guideway overhead there
-    JET_S0-JET_CROSS_S>0&&JET_S0-JET_CROSS_S<=20&& // right after it
+    jetEntryAfterStop>30&&jetEntryAfterStop<90&& // nose in shortly after the stop (~57 m, ~2 s at cruise)
+    JET_S0<JET_CROSS_S-100&& // well before the guideway crosses overhead
+    jetPre.x<-1.2&& // no pop-in at the visible-window start
     JET_S0<sNear(560,8)-80&& // much earlier than the old trigger
     JET_LEN>=340&&JET_LEN<=380&& // 20% faster sweep than the 430 m level version
     jetVel.length()/1.354>=1.19&&jetVel.length()/1.354<=1.23&& // ~+20% fly speed
@@ -5139,13 +5800,14 @@ function runTrackTest(){
     jetP0.y===JET_ALT&&jetP1.y>jetP0.y+30&&jetP2.y>=jetP0.y+70&&
     JET_ALT>=145&& // starts above Columbia Center (~132 m), climbs to 250 m
     jetMid.ahead>380&&jetMid.ahead<480&&
-    jetFlyover(0).lat<=-200&&jetFlyover(JET_LEN).lat>=150&&
+    jetFlyover(0).lat<=-200&&jetFlyover(JET_LEN).lat>=140&&
     jetIn.x<-0.7&&jetOut.x>0.5&& // crosses left to right in the portrait frame
     jetOut.y-jetIn.y>0.12&& // visibly rising across the frame, not sinking
     jetBelly.y>0.8, // belly high above the skyline silhouette mid-crossing
-    '787 wide-body ('+jetParts+' merged parts, contrails, GPU pre-warmed under the loading screen so it never pauses the game appearing; pylons buried under the 31\u00b0 raked-tip wings, tail cone on the fuselage top line, tall swept fin + low tailplane) comes out '+
-    Math.round(JET_S0-JET_CROSS_S)+' m after the light-rail guideway '+
-    'crosses overhead and climbs left to right on one straight line '+
+    '787 wide-body ('+jetParts+' merged parts, contrails, GPU pre-warmed under the loading screen so it never pauses the game appearing; pylons buried under the 31\u00b0 raked-tip wings, tail cone on the fuselage top line, tall swept fin + low tailplane) comes out shortly after the light rail stops at Eastside station — nose in about '+
+    Math.round(jetEntryAfterStop)+' m (~'+
+    (jetEntryAfterStop/30.5).toFixed(1)+' s at cruise) after it stops, '+
+    'well before the guideway crosses overhead — and climbs left to right on one straight line '+
     'at a constant heading — no turn, no bank — nose pitched up ~'+
     window.__bubuJet.pitchDeg+'°, from '+JET_ALT+' m to '+
     (JET_ALT+JET_CLIMB)+' m, 20% faster than the old level crossing, '+
@@ -5317,7 +5979,7 @@ function runTrackTest(){
     var carPos=fr.pos.clone().addScaledVector(fr.right,sim.lat);
     var offCentre=carPos.distanceTo(fr.pos);
     if(Math.abs(sim.lat)>maxLat)maxLat=Math.abs(sim.lat);
-    if(offCentre+1.05>maxEdge)maxEdge=offCentre+1.05; // + half car width
+    if(offCentre+1.05*HERO_CAR_SCALE>maxEdge)maxEdge=offCentre+1.05*HERO_CAR_SCALE; // + half hero width
     if(Math.abs(carPos.y-fr.pos.y)>0.001)grounded=false;
     if(!isFinite(carPos.x+carPos.y+carPos.z+sim.lat))finite=false;
     steps++;
@@ -5381,20 +6043,53 @@ function runTrackTest(){
     carsDetail.push(d.type+' '+parts+' parts/'+(m.userData.tail||[]).length+' rear lights');
   });
   check('Each car detailed from the back',carsOk,
-    carsDetail.join(' · ')+' · NSX spoiler light is a continuous loop into the tail band · seats removed from all cars');
-  check('Synced GLB hero cars in game (loop light, no seats, yellow NSX)',
+    carsDetail.join(' · ')+' · procedural stand-ins detailed at the rear · seats removed from all cars');
+  check('GLB hero cars in game (NSX 25k yellow + P1 Purple baby pink + Aventador 50k blue, same size)',
     !!window.__bubuGLB&&(!window.__bubuGLB.loaded||window.__bubuGLB.swapDeferred||
-      (window.__bubuGLB.tris>90000&&window.__bubuGLB.playerUsingGLB&&
-       window.__bubuGLB.spoilerLoop&&window.__bubuGLB.seatMeshes===0&&
-       window.__bubuGLB.interiorHidden>=3&&window.__bubuGLB.nsxPaint==='#f5b800'&&
-       window.__bubuGLB.p1Paint==='#ff5da2')),
-    window.__bubuGLB.loaded?('viewer GLB decoded and driving: '+
-      window.__bubuGLB.tris.toLocaleString()+' tris across 3 cars · NSX '+
-      'spoiler brake light is one continuous loop into the tail band · '+
-      '0 seat meshes, '+window.__bubuGLB.interiorHidden+
-      ' interior tubs hidden · NSX factory yellow '+window.__bubuGLB.nsxPaint+
-      ' · McLaren P1 pink '+window.__bubuGLB.p1Paint+' · NSX/P1 rear glass + complete bodies')
-      :'GLB loading async, procedural stand-in until it decodes');
+      (window.__bubuGLB.tris>80000&&window.__bubuGLB.playerUsingGLB&&
+       window.__bubuGLB.nsxTris===24479&&window.__bubuGLB.nsxTailBand&&
+       window.__bubuGLB.nsxRearGlass&&window.__bubuGLB.seatMeshes===0&&
+       window.__bubuGLB.nsxPaint==='#f0c800'&&
+       window.__bubuGLB.p1Tris===10107&&window.__bubuGLB.p1BodyTexture&&
+       window.__bubuGLB.p1Paint==='#ffb6c1'&&window.__bubuGLB.p1Brighten===2&&
+       window.__bubuGLB.aventadorTris===49634&&
+       window.__bubuGLB.aventadorPaint==='#1da3e8'&&
+       window.__bubuGLB.aventadorTail&&window.__bubuGLB.aventadorRearGlass&&
+       window.__bubuGLB.aventadorHeadlight&&
+       window.__bubuGLB.aventadorOverrides===16&&
+       Math.abs(window.__bubuGLB.p1Length-window.__bubuGLB.nsxLength)<0.01&&
+       Math.abs(window.__bubuGLB.aventadorLength-window.__bubuGLB.nsxLength)<0.01)),
+    window.__bubuGLB.loaded?('GLB cars decoded and driving: '+
+      window.__bubuGLB.tris.toLocaleString()+' tris across 3 cars · Honda NSX 1990 '+
+      '(Lexyc16, Sketchfab) 25k version only, '+window.__bubuGLB.nsxTris.toLocaleString()+
+      ' tris, Spa Yellow Pearl '+window.__bubuGLB.nsxPaint+
+      ', full-width tail-light band + rear window glass · '+
+      'McLaren P1 Purple (asimtipsbangla, Sketchfab), '+
+      window.__bubuGLB.p1Tris.toLocaleString()+' tris, baby pink '+
+      window.__bubuGLB.p1Paint+' recolored body texture with dark-grey trim, '+
+      'red taillights + glass canopy, wheels/interior texture brightened x'+
+      window.__bubuGLB.p1Brighten+', front +Z matching the game, '+
+      window.__bubuGLB.p1Length.toFixed(2)+' m long · '+
+      'Lamborghini Aventador (Outlaw Games, Sketchfab) 50k version only, '+
+      window.__bubuGLB.aventadorTris.toLocaleString()+' tris, Bubu blue '+
+      window.__bubuGLB.aventadorPaint+', '+window.__bubuGLB.aventadorOverrides+
+      ' material overrides (cleared headlight lens, translucent windows, '+
+      'red Y-shaped tail lights + rear window glass) · '+
+      'all three heroes the same size ('+window.__bubuGLB.nsxLength.toFixed(2)+
+      ' m NSX = '+window.__bubuGLB.p1Length.toFixed(2)+' m P1 = '+
+      window.__bubuGLB.aventadorLength.toFixed(2)+' m Aventador, before the 1.1x hero scale) · '+
+      '0 seat meshes')
+      :(window.__bubuGLB.error?('GLB error: '+window.__bubuGLB.error)
+        :'GLBs loading async, procedural stand-in until they decode'));
+  check('Hero car 10% oversize (stylized proportions)',
+    HERO_CAR_SCALE===1.1&&!!player.mesh&&
+    Math.abs(player.mesh.scale.x-1.1)<1e-6&&
+    Math.abs(player.mesh.scale.y-1.1)<1e-6&&
+    Math.abs(player.mesh.scale.z-1.1)<1e-6&&
+    player.mesh.userData.heroScale===1.1,
+    'whichever of the NSX / P1 / Aventador you pick is scaled 1.1x '+
+    'uniformly about the ground line (all three 5.2 m -> 5.72 m long) — '+
+    'traffic unchanged, so the hero reads bigger than the cars around it');
   check('City chunked + culled, not one mega-mesh',
     __cullStats.chunks>40&&__cullStats.mergedMeshes>1200&&
     __cullStats.meshesAfter<__cullStats.meshesBefore*0.5&&
@@ -5420,12 +6115,14 @@ function runTrackTest(){
     ' frames rendered · bloom '+(composer?'on':'off')+
     ' · env '+(scene.environment?'on':'off')+
     ' · context loss reloads to safe tier instead of blanking');
-  check('Selection screen wired, car picked at start only',
+  check('Selection screen wired, reset returns to it',
     !!document.getElementById('selectOverlay')&&
     document.querySelectorAll('.carChoice').length===3&&!!window.__bubuSelect&&
-    !document.getElementById('carBtn'),
-    '3 choices + DRIVE at the start — no Car button in the ☰ menu, '+
-    'so the car cannot be changed mid-drive');
+    !document.getElementById('carBtn')&&
+    !!document.getElementById('restartBtn')&&!!document.getElementById('againBtn'),
+    '3 choices + DRIVE at the start, and ↺ Restart / DRIVE AGAIN '+
+    'reset back to car selection — no Car button in the ☰ menu, '+
+    'so the car cannot be changed mid-drive without resetting');
   var testInfoEl=document.getElementById('testInfo'),
       infoCloseEl=document.getElementById('infoClose');
   check('Test info in the Info page, after how to play',
@@ -5458,7 +6155,7 @@ function runTrackTest(){
   var needleDist=Math.hypot(SC_NEEDLE[0]-heroCam.x,SC_NEEDLE[1]-heroCam.z);
   var needleTopElev=Math.atan2(126.2-heroCam.y,needleDist)*180/Math.PI;
   var needleMargin=(heroPitch+34)-needleTopElev; // degrees below frame top
-  var bumperElev=Math.atan2(fr.pos.y-heroCam.y,9.9)*180/Math.PI;
+  var bumperElev=Math.atan2(fr.pos.y-heroCam.y,9.3)*180/Math.PI; // rear bumper ~2.9 m behind centre at hero scale
   var bumperMargin=bumperElev-(heroPitch-34);    // degrees above frame bottom
   check('Hero framing: full car + full Space Needle',
     maxAngle<24&&needleMargin>3&&bumperMargin>5,
