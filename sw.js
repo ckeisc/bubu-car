@@ -29,8 +29,14 @@
    the Boeing 787 at the same trigger, darting erratically right-to-left
    (787 still flies on lap 1); gear Settings menu (Sound moved in,
    experimental gyro steering, default off); Settings is a compact card
-   with a simple x close and also pauses the game. */
-var CACHE = "bubu-car-v7";
+   with a simple x close and also pauses the game. v8: night lighting —
+   building windows lit randomly at night (cut ~70% to ~12% lit);
+   street-lamp volumetric shafts at night only, softened with a
+   spherical bloom at each bulb (radius 2.24 m, dimmed 20%), shafts
+   aimed at the centre of the closest lane and 2x stronger, road light
+   pools 2x longer (20.2 m, same width) and more diffused; all 15
+   traffic cars now have headlights at night. */
+var CACHE = "bubu-car-v8";
 var SHELL = [
   "./",
   "./index.html",

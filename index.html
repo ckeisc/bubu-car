@@ -215,7 +215,7 @@
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
     <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly!</p>
     <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20%. Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights on the other cars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
     <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer darts erratically across the same spot from right to left instead) → Downtown → Stadium → I-90 Tunnel.</p>
     <p>Honda NSX 1990 model by <a href="https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d" target="_blank" rel="noopener">Lexyc16 on Sketchfab</a>, licensed CC BY 4.0.</p>
     <p>McLaren P1 model by <a href="https://sketchfab.com/3d-models/mclaren-p1-purple-c6f5396be6094a66a9fee8ccac3e4a6e" target="_blank" rel="noopener">asimtipsbangla on Sketchfab</a>, licensed CC BY 4.0.</p>
@@ -627,33 +627,206 @@ flatStrip(122,0,ROAD_HALF*2,3,new THREE.MeshStandardMaterial({map:checkerTex,rou
 
 
 yield 'Raising downtown…';
-/* ================= City buildings ================= */
+/* ================= City buildings =================
+   Every facade texture is a pair: the diffuse map plus a matching
+   emissive "glow" map that is black everywhere except a random
+   subset of windows (warm office/home light, a few cool ones,
+   varied brightness, whole floors busier or quieter). The glow
+   map rides on the same shared material at emissiveIntensity 0
+   by day, so lap 1 is unchanged; applyNight ramps it in from
+   dusk, so at night the windows are lit randomly instead of the
+   whole facade going dark. No extra meshes or draw calls — one
+   extra texture sample on buildings that already draw. */
+var buildingGlowMats=[],lampGlowMats=[],lampGlowCount=0;
+/* Other cars' headlights (beam cones + road pool + lens glow,
+   shared geometry/materials, built in makeCar): faded in from
+   dusk by applyNight, and in the tunnel by updateFX. */
+var trafficHeadlightMats=[],trafficBeamGeo=null,trafficPoolGeo=null,
+    trafficBeamMat=null,trafficPoolMat=null,trafficHeadlightLevel=0;
+/* Soft volumetric shafts, shared by every light beam in the game
+   (street lamps, searchlights, light-rail / floatplane / heli /
+   UFO beams): a plain additive cone reads as a hard-edged solid
+   triangle, so softenShaft fades the alpha by |dot(normal, view)|
+   — full strength through the middle of the shaft, dissolving to
+   nothing at the silhouette edge — and shaftConeGeo bakes a
+   length falloff into vertex colours (bright at the source apex,
+   fading along the beam, no hard far rim). Each source also gets
+   a radial-gradient bloom sprite at the light itself, so the
+   glow lives at the bulb and the shaft stays faint. */
+function softenShaft(m,pow,glow){
+  /* Shafts (glow falsy): alpha by |dot(normal,view)|^pow — full
+     through the middle of the cone, dissolving at the silhouette.
+     Glow spheres (glow true): front faces only, alpha by
+     dot(normal,view)^pow — hottest where the sphere faces the
+     camera (the bulb), falling smoothly to exactly zero at the
+     rim, so the spherical halo has no hard edge at all. */
+  m.onBeforeCompile=function(sh){
+    sh.vertexShader='varying vec3 vShaftN;varying vec3 vShaftV;\n'+
+      sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n'+
+      'vec3 shaftN=normal;\n'+
+      '#ifdef USE_INSTANCING\nshaftN=mat3(instanceMatrix)*shaftN;\n#endif\n'+
+      'vShaftN=normalize(normalMatrix*shaftN);\n'+
+      'vShaftV=normalize(-mvPosition.xyz);');
+    sh.fragmentShader='varying vec3 vShaftN;varying vec3 vShaftV;\n'+
+      sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n'+(glow?
+      'diffuseColor.a*=pow(max(dot(normalize(vShaftN),normalize(vShaftV)),0.0),'+(pow||4).toFixed(1)+');':
+      'diffuseColor.a*=pow(abs(dot(normalize(vShaftN),normalize(vShaftV))),'+(pow||1.6).toFixed(1)+');'));
+  };
+  m.customProgramCacheKey=function(){
+    return 'softShaft'+(glow?'Glow':'')+(pow||1.6);};
+  return m;
+}
+function shaftConeGeo(radius,height,radial,pow,floor){
+  var g=new THREE.ConeGeometry(radius,height,radial,8,true);
+  var pos=g.attributes.position,cols=[];
+  for(var i=0;i<pos.count;i++){
+    var t=(pos.getY(i)+height/2)/height;      // 0 far end -> 1 source apex
+    var b=(floor||0)+(1-(floor||0))*Math.pow(t,pow);
+    cols.push(b,b,b);
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  return g;
+}
+/* Soft light-pool disc lying in the XZ plane: concentric rings
+   with a cosine falloff in the vertex colours — flat-topped at
+   the centre, easing to exactly zero with zero slope at the rim,
+   so the pool diffuses into the road with no visible edge. (A
+   plain CircleGeometry has only centre + rim vertices, which
+   interpolates to a hard linear cone.) */
+function softDiscGeo(radius){
+  var rings=[0,0.22,0.45,0.68,0.86,1],seg=28,pos=[],col=[],idx=[];
+  rings.forEach(function(rf,ri){
+    var b=Math.pow(Math.cos(rf*Math.PI/2),1.5)*0.5;
+    if(ri===0){pos.push(0,0,0);col.push(b,b,b);return;}
+    for(var i=0;i<seg;i++){
+      var a=i/seg*Math.PI*2;
+      pos.push(Math.cos(a)*radius*rf,0,Math.sin(a)*radius*rf);
+      col.push(b,b,b);
+    }
+  });
+  for(var i=0;i<seg;i++)idx.push(0,1+(i+1)%seg,1+i);
+  for(var r=1;r<rings.length-1;r++){
+    var a0=1+(r-1)*seg,b0=1+r*seg;
+    for(var j=0;j<seg;j++){
+      var j1=(j+1)%seg;
+      idx.push(a0+j,b0+j1,b0+j,a0+j,a0+j1,b0+j1);
+    }
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+/* Headlight pool for the other cars: a ground grid ahead of the
+   car (local +Z forward, origin at the nose) whose vertex
+   colours bake the beam shape — brightest just ahead of the
+   bumper, spreading wider and fading out over ~15 m, cosine
+   falloff to zero at both edges so there is no hard rim. */
+function headlightPoolGeo(){
+  var nx=12,nz=20,halfW=2.8,len=15,pos=[],col=[],idx=[];
+  for(var j=0;j<=nz;j++){
+    var z=j/nz*len,t=j/nz;
+    var beamHalf=1.05+t*1.65; // beam spreads as it reaches out
+    for(var i=0;i<=nx;i++){
+      var x=(i/nx*2-1)*halfW;
+      var lat=Math.min(1,Math.abs(x)/beamHalf);
+      var b=Math.pow(1-t,1.35)*Math.pow(Math.cos(lat*Math.PI/2),1.5)*0.62;
+      b*=Math.min(1,z/1.1); // ease in at the bumper, no hard line
+      pos.push(x,0,z);col.push(b,b,b);
+    }
+  }
+  for(var j2=0;j2<nz;j2++)for(var i2=0;i2<nx;i2++){
+    var a=j2*(nx+1)+i2;
+    idx.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+var shaftGlowTex=null;
+function bloomTex(){
+  if(!shaftGlowTex)shaftGlowTex=canvasTex(128,128,function(g){
+    var gr=g.createRadialGradient(64,64,1,64,64,63);
+    gr.addColorStop(0,'rgba(255,255,255,1)');
+    gr.addColorStop(0.16,'rgba(255,255,255,0.8)');
+    gr.addColorStop(0.42,'rgba(255,255,255,0.28)');
+    gr.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=gr;g.fillRect(0,0,128,128);
+  });
+  return shaftGlowTex;
+}
+function sourceBloom(color,scale){
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:bloomTex(),
+    color:color,transparent:true,opacity:0,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  s.scale.set(scale,scale,1);s.renderOrder=7;return s;
+}
+function litWindowTone(){
+  var r=Math.random();
+  return r<0.62?'#ffd98a':r<0.82?'#ffeec2':r<0.93?'#ffb45e':'#cfe8ff';
+}
+function glowTexFor(w,h,cells){
+  return canvasTex(w,h,function(g){
+    g.fillStyle='#000';g.fillRect(0,0,w,h);
+    cells.forEach(function(c){
+      if(!c.nightLit)return;
+      g.globalAlpha=c.bright;g.fillStyle=c.tone;
+      g.fillRect(c.x,c.y,c.w,c.h);g.globalAlpha=1;
+    });
+  });
+}
+function buildingMat(tex,roughness,metalness,bump){
+  var m=new THREE.MeshStandardMaterial({map:tex,
+    bumpMap:bump&&!LITE?tex:null,bumpScale:1.4,
+    roughness:roughness==null?0.85:roughness,metalness:metalness||0,
+    emissive:0xffffff,emissiveMap:tex.glowTex||null,emissiveIntensity:0});
+  buildingGlowMats.push(m);return m;
+}
 function buildingTex(base,win,lit){
-  return canvasTex(192,384,function(g){
+  var cells=[],store=[],y,x;
+  for(y=26;y<318;y+=21){                                                // window grid
+    var rowF=0.55+Math.random()*0.85;                                   // busier / quieter floors
+    for(x=10;x<176;x+=23)cells.push({x:x,y:y,w:16,h:14,
+      dayLit:Math.random()<lit,alpha:0.6+Math.random()*0.4,
+      nightLit:Math.random()<Math.min(0.52,lit+0.2)*rowF*0.3, // sparse: ~70% fewer lit windows
+      tone:litWindowTone(),bright:0.45+Math.random()*0.55});
+  }
+  for(var sx=8;sx<180;sx+=30)store.push({x:sx,y:340,w:22,h:34,
+    dayWarm:Math.random()<0.6,nightLit:Math.random()<0.26,
+    tone:litWindowTone(),bright:0.7+Math.random()*0.3});
+  var tex=canvasTex(192,384,function(g){
     g.fillStyle=base;g.fillRect(0,0,192,384);
     g.fillStyle='rgba(255,255,255,0.14)';g.fillRect(0,0,192,10);       // cornice
     g.fillStyle='rgba(0,0,0,0.22)';g.fillRect(0,12,192,5);
-    for(var y=26;y<318;y+=21){                                          // window grid + mullions
-      g.fillStyle='rgba(0,0,0,0.16)';g.fillRect(0,y+15,192,3);
-      for(var x=10;x<176;x+=23){
-        g.fillStyle=Math.random()<lit?'#ffe9a8':win;
-        g.globalAlpha=0.6+Math.random()*0.4;g.fillRect(x,y,16,14);g.globalAlpha=1;
-        g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(x+7,y,2,14);
-      }
-    }
+    for(var ry=26;ry<318;ry+=21){g.fillStyle='rgba(0,0,0,0.16)';g.fillRect(0,ry+15,192,3);}
+    cells.forEach(function(c){
+      g.fillStyle=c.dayLit?'#ffe9a8':win;
+      g.globalAlpha=c.alpha;g.fillRect(c.x,c.y,c.w,c.h);g.globalAlpha=1;
+      g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(c.x+7,c.y,2,14); // mullion
+    });
     g.fillStyle='rgba(20,26,32,0.92)';g.fillRect(0,330,192,54);         // storefront band
-    for(var sx=8;sx<180;sx+=30){g.fillStyle=Math.random()<0.6?'#ffd98a':'#9fd3ec';g.fillRect(sx,340,22,34);}
+    store.forEach(function(s){
+      g.fillStyle=s.dayWarm?'#ffd98a':'#9fd3ec';g.fillRect(s.x,s.y,s.w,s.h);});
     g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(0,330,192,4);
   });
+  tex.glowTex=glowTexFor(192,384,cells.concat(store));
+  tex.glowLit=cells.filter(function(c){return c.nightLit;}).length;
+  tex.glowTotal=cells.length;
+  return tex;
 }
 var bTexes=[buildingTex('#5b6b7a','#22303e',0.22),buildingTex('#8a7a68','#2c3438',0.18),
   buildingTex('#46586a','#16222e',0.3),buildingTex('#9c8f7d','#33404a',0.15),
   buildingTex('#6d7f8c','#1d2c3a',0.26),buildingTex('#7d6a5e','#2a2f33',0.2)];
 var roofMat=mat(0x3c4145,1);
-var bMats=bTexes.map(function(t){return new THREE.MeshStandardMaterial({map:t,bumpMap:LITE?null:t,bumpScale:1.4,roughness:0.85});});
+var bMats=bTexes.map(function(t){return buildingMat(t,0.85,0,true);});
 function building(x,z,w,d,h,ry,tex){
   cityBuildingSpots.push({x:x,z:z,h:h});
-  var side=tex?new THREE.MeshStandardMaterial({map:tex,bumpMap:LITE?null:tex,bumpScale:1.4,roughness:0.85}):pick(bMats);
+  var side=tex?buildingMat(tex,0.85,0,true):pick(bMats);
   var b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),side);
   b.position.set(x,h/2,z);b.rotation.y=ry||0;b.receiveShadow=true;scene.add(b);
   if(false){var ac=box(w*0.35,1.6,d*0.35,mat(0x9aa0a4,0.9),x,h+0.8,z);ac.rotation.y=ry||0;scene.add(ac);}
@@ -1082,11 +1255,17 @@ function makeTree(kind,i,x,y,z,scale,rotY){
   });
   window.__bubuTrees.roadside=spots.length;
   var m4=new THREE.Matrix4();
-  // Lamps
-  var lampSpots=[];
+  // Lamps. Each spot also carries its aim point: the centre of the
+  // closest lane (LANES at side*4.4) a few metres in front of the
+  // lamp, so the shaft slants in over the road instead of dropping
+  // straight down onto the sidewalk.
+  var lampSpots=[],frAim=makeFrame();
   for(var s2=8;s2<TRACK_LEN;s2+=34){if(inSeg(s2,TUNNEL_S0,TUNNEL_S1))continue;frameAt(s2,fr);
-    [-1,1].forEach(function(side){var off=side*(ROAD_HALF+1.7);
-      lampSpots.push([fr.pos.x+fr.right.x*off,fr.pos.z+fr.right.z*off,fr.pos.y]);});}
+    frameAt(s2+4,frAim);
+    [-1,1].forEach(function(side){var off=side*(ROAD_HALF+1.7),lane=side*4.4;
+      lampSpots.push([fr.pos.x+fr.right.x*off,fr.pos.z+fr.right.z*off,fr.pos.y,
+        frAim.pos.x+frAim.right.x*lane,frAim.pos.z+frAim.right.z*lane,frAim.pos.y,
+        frAim.tan.x,frAim.tan.z]);});}
   var pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.12,6.4,7),mat(0x3a464e,0.6,0.6),lampSpots.length);
   var bulb=new THREE.InstancedMesh(new THREE.SphereGeometry(0.34,10,8),
     new THREE.MeshStandardMaterial({color:0xfff2c4,emissive:0xffd98a,emissiveIntensity:1.05}),lampSpots.length);
@@ -1095,6 +1274,75 @@ function makeTree(kind,i,x,y,z,scale,rotY){
     m4.compose(new THREE.Vector3(p[0],(p[2]||0)+6.55,p[1]),new THREE.Quaternion(),new THREE.Vector3(1,1,1));bulb.setMatrixAt(i,m4);
   });
   scene.add(pole);scene.add(bulb);
+  /* Simulated volumetric light from each street lamp, night only:
+     a spherical glow around the bulb itself (instanced sphere,
+     radius 2.24 m — 2x the first version, dimmed 20% so the
+     bigger halo stays a halo, shader alpha hottest at the bulb
+     and falling to zero at the rim — no hard edge; the earlier
+     Points-cloud bloom simply didn't read on the phone), two
+     nested additive cones aimed from the bulb at the centre of
+     the closest lane in front of the lamp, with fresnel-softened
+     edges and vertex-colour falloff — brightest at the bulb,
+     dissolving to nothing at the ground and at the silhouette —
+     plus a soft pool where the shaft lands on the lane: an
+     ellipse stretched 2x longer along the road (20 m fore-aft,
+     same 7.2 m width as before, not wider) with a cosine ring
+     falloff and a lower peak, so the lit patch diffuses into
+     the asphalt instead of ending in a bright oval. Instanced
+     like the poles/bulbs, so the optimiser chunk-splits and
+     distance-culls them with the city; the materials start
+     invisible and applyNight fades them in from dusk
+     (visible=false by day, zero cost). */
+  lampGlowCount=lampSpots.length;
+  function lampGlowMat(base,mode){
+    var m=new THREE.MeshBasicMaterial({color:0xffd685,vertexColors:true,
+      transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+      depthWrite:false,side:THREE.DoubleSide});
+    if(mode==='shaft')softenShaft(m);
+    if(mode==='glow'){m.side=THREE.FrontSide;m.vertexColors=false;
+      m.color.setRGB(1.55,1.2,0.66);softenShaft(m,4,true);}
+    m.visible=false;lampGlowMats.push({mat:m,base:base});return m;
+  }
+  /* Shaft opacity doubled from the too-faint fresnel version
+     (outer 0.06 -> 0.12, inner 0.09 -> 0.18); the soft edges
+     stay, so it reads stronger without going back to harsh.
+     Pool peak lowered (0.34 -> 0.27) as it stretches longer, so
+     the same light spreads thinner; bloom dimmed 20%
+     (0.95 -> 0.76) as its radius doubles (1.12 -> 2.24 m). */
+  var shaftOuter=new THREE.InstancedMesh(shaftConeGeo(4.8,6.5,16,1.7,0),lampGlowMat(0.12,'shaft'),lampSpots.length);
+  var shaftInner=new THREE.InstancedMesh(shaftConeGeo(2.7,6.5,16,1.7,0),lampGlowMat(0.18,'shaft'),lampSpots.length);
+  var pool=new THREE.InstancedMesh(softDiscGeo(3.6),lampGlowMat(0.27),lampSpots.length);
+  var lampBloom=new THREE.InstancedMesh(new THREE.SphereGeometry(2.24,20,14),
+    lampGlowMat(0.76,'glow'),lampSpots.length);
+  window.__bubuLampLight={poolLength:3.6*2*2.8,poolWidth:3.6*2*1.0,
+    poolBase:0.27,bloomRadius:2.24,bloomBase:0.76};
+  var bulbV=new THREE.Vector3(),aimV=new THREE.Vector3(),midV=new THREE.Vector3(),
+      axisV=new THREE.Vector3(),qTmp=new THREE.Quaternion(),
+      upV=new THREE.Vector3(0,1,0),scTmp=new THREE.Vector3();
+  lampSpots.forEach(function(p,i){
+    bulbV.set(p[0],(p[2]||0)+6.55,p[1]);
+    aimV.set(p[3],(p[5]||0)+0.09,p[4]);
+    /* Cone apex at the bulb, base centred on the lane aim point:
+       orient +Y along aim->bulb and stretch to the full length. */
+    axisV.subVectors(bulbV,aimV);
+    var len=axisV.length();axisV.normalize();
+    qTmp.setFromUnitVectors(upV,axisV);
+    midV.addVectors(bulbV,aimV).multiplyScalar(0.5);
+    m4.compose(midV,qTmp,scTmp.set(1,len/6.5,1));
+    shaftOuter.setMatrixAt(i,m4);shaftInner.setMatrixAt(i,m4);
+    /* Pool on the lane centre, stretched along the road (local
+       +Z onto the track tangent): 2x longer fore-aft than the
+       old diagonal footprint, width unchanged. */
+    qTmp.setFromAxisAngle(upV,Math.atan2(p[6],p[7]));
+    m4.compose(aimV,qTmp,scTmp.set(1.0,1,2.8));
+    pool.setMatrixAt(i,m4);
+    m4.compose(bulbV,new THREE.Quaternion(),scTmp.set(1,1,1));
+    lampBloom.setMatrixAt(i,m4);
+  });
+  [shaftOuter,shaftInner,pool].forEach(function(m){
+    m.renderOrder=6;m.instanceMatrix.needsUpdate=true;scene.add(m);});
+  lampBloom.renderOrder=7;lampBloom.instanceMatrix.needsUpdate=true;
+  scene.add(lampBloom);
 })();
 
 yield 'Building landmarks…';
@@ -1250,7 +1498,7 @@ var wheel;
 (function pikePlace(){
   var g=new THREE.Group();g.position.set(-40,0,55);g.rotation.y=-Math.PI/2; // south of the Needle sightline
   var brick=buildingTex('#9a6a52','#2e3a40',0.25);
-  var side=new THREE.MeshStandardMaterial({map:brick,roughness:0.9});
+  var side=buildingMat(brick,0.9,0,false);
   var hall=new THREE.Mesh(new THREE.BoxGeometry(46,13,17),[side,side,roofMat,roofMat,side,side]);
   hall.position.y=6.5;hall.castShadow=true;g.add(hall);
   var roofB=box(48,1.2,19,mat(0x5e4a3a,0.95),0,13.6,0);g.add(roofB);
@@ -1634,41 +1882,60 @@ yield 'Building Bellevue…';
 (function bellevueDistrict(){
   var skybridgeCount=0;
   function curtainTex(base,glass,lit){
-    return canvasTex(256,512,function(c){
+    var cells=[];
+    for(var y=14;y<492;y+=26){
+      var rowF=0.55+Math.random()*0.85;
+      for(var x=12;x<238;x+=30)cells.push({x:x,y:y,w:23,h:19,
+        dayLit:Math.random()<lit,alpha:0.72+Math.random()*0.28,
+        nightLit:Math.random()<Math.min(0.5,lit+0.26)*rowF*0.3,
+        tone:litWindowTone(),bright:0.45+Math.random()*0.55});
+    }
+    var tex=canvasTex(256,512,function(c){
       c.fillStyle=base;c.fillRect(0,0,256,512);
-      for(var y=14;y<492;y+=26){
-        for(var x=12;x<238;x+=30){
-          c.fillStyle=Math.random()<lit?'#ffe9a8':glass;
-          c.globalAlpha=0.72+Math.random()*0.28;
-          c.fillRect(x,y,23,19);c.globalAlpha=1;
-          c.fillStyle='rgba(255,255,255,0.32)';c.fillRect(x+3,y+2,5,15);
-        }
-      }
+      cells.forEach(function(w){
+        c.fillStyle=w.dayLit?'#ffe9a8':glass;
+        c.globalAlpha=w.alpha;c.fillRect(w.x,w.y,w.w,w.h);c.globalAlpha=1;
+        c.fillStyle='rgba(255,255,255,0.32)';c.fillRect(w.x+3,w.y+2,5,15);
+      });
       c.fillStyle='rgba(255,255,255,0.2)';c.fillRect(0,0,256,8);
     });
+    tex.glowTex=glowTexFor(256,512,cells);
+    tex.glowLit=cells.filter(function(w){return w.nightLit;}).length;
+    tex.glowTotal=cells.length;
+    return tex;
   }
   function stoneTex(base,trim){
-    return canvasTex(256,384,function(c){
+    var cells=[];
+    for(var wy=30;wy<340;wy+=42){
+      var rowF=0.55+Math.random()*0.85;
+      for(var wx=16;wx<228;wx+=42)cells.push({x:wx,y:wy,w:28,h:30,
+        dayLit:Math.random()<0.2,
+        nightLit:Math.random()<0.42*rowF*0.3,
+        tone:litWindowTone(),bright:0.45+Math.random()*0.55});
+    }
+    var tex=canvasTex(256,384,function(c){
       c.fillStyle=base;c.fillRect(0,0,256,384);
       c.strokeStyle='rgba(90,78,60,0.4)';c.lineWidth=2;
       for(var y=0;y<=384;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
       for(var x=0;x<=256;x+=64){c.beginPath();c.moveTo(x,0);c.lineTo(x,384);c.stroke();}
       c.fillStyle=trim;c.fillRect(0,0,256,14);
-      for(var wy=30;wy<340;wy+=42){
-        for(var wx=16;wx<228;wx+=42){
-          c.fillStyle=Math.random()<0.2?'#ffe9a8':'#2c4658';
-          c.fillRect(wx,wy,28,30);
-          c.fillStyle='rgba(255,255,255,0.3)';c.fillRect(wx+4,wy+3,6,24);
-        }
-      }
+      cells.forEach(function(w){
+        c.fillStyle=w.dayLit?'#ffe9a8':'#2c4658';
+        c.fillRect(w.x,w.y,w.w,w.h);
+        c.fillStyle='rgba(255,255,255,0.3)';c.fillRect(w.x+4,w.y+3,6,24);
+      });
     });
+    tex.glowTex=glowTexFor(256,384,cells);
+    tex.glowLit=cells.filter(function(w){return w.nightLit;}).length;
+    tex.glowTotal=cells.length;
+    return tex;
   }
-  var glassBlue=new THREE.MeshStandardMaterial({map:curtainTex('#39566b','#9fd0e8',0.16),roughness:0.32,metalness:0.45});
-  var glassTeal=new THREE.MeshStandardMaterial({map:curtainTex('#2e4f52','#a8dcd2',0.14),roughness:0.32,metalness:0.45});
+  var glassBlue=buildingMat(curtainTex('#39566b','#9fd0e8',0.16),0.32,0.45,false);
+  var glassTeal=buildingMat(curtainTex('#2e4f52','#a8dcd2',0.14),0.32,0.45,false);
   var glassWarm=new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:0.25,metalness:0.4,
     emissive:0xffca7a,emissiveIntensity:0.42});
-  var creamStone=new THREE.MeshStandardMaterial({map:stoneTex('#d8cbb2','#b39a72'),roughness:0.88});
-  var beigeStone=new THREE.MeshStandardMaterial({map:stoneTex('#cbb99c','#9a8464'),roughness:0.88});
+  var creamStone=buildingMat(stoneTex('#d8cbb2','#b39a72'),0.88,0,false);
+  var beigeStone=buildingMat(stoneTex('#cbb99c','#9a8464'),0.88,0,false);
   var darkStone=mat(0x6d6a62,0.95),paving=mat(0xb9b2a4,1),finMat=mat(0xe2e6e8,0.45,0.6);
   function complexAt(point,offset){
     var fr=frameAt(sNear(point[0],point[1]),makeFrame());
@@ -2415,13 +2682,32 @@ function applyNight(t,force){
   if(window.__sunSprite)window.__sunSprite.material.opacity=(1-nightT)*0.42;
   lap2Beams.forEach(function(b){b.mat.opacity=b.base*night;});
   bridgeGlowMats.forEach(function(m){m.opacity=0.85*night;});
-  monoBeams.forEach(function(b){b.mat.opacity=0.34*night;});
+  monoBeams.forEach(function(b){b.mat.opacity=0.16*night;
+    if(b.glowMat)b.glowMat.opacity=0.55*night;});
+  /* Lit building windows + street-lamp volumetric shafts: both
+     come on as the sun sets (duskGlow 0 in lap-1 day, ~0.4 at
+     the lap-2 dusk start line, 1 at full night) and are fully
+     off by day — window emissive back to 0, lamp shafts not
+     even drawn. */
+  var duskGlow=Math.max(0,Math.min(1,(nightT-0.05)/0.75));
+  buildingGlowMats.forEach(function(m){m.emissiveIntensity=1.45*duskGlow;});
+  lampGlowMats.forEach(function(l){
+    l.mat.opacity=l.base*duskGlow;l.mat.visible=duskGlow>0.01;});
+  /* Other cars' headlights come on with the street lamps;
+     updateFX can also raise them in the tunnel by day. */
+  trafficHeadlightLevel=duskGlow;
+  trafficHeadlightMats.forEach(function(l){
+    l.mat.opacity=l.base*duskGlow;l.mat.visible=duskGlow>0.01;});
+  window.__bubuWindows={materials:buildingGlowMats.length,
+    intensity:1.45*duskGlow,lamps:lampGlowCount,
+    lampOpacity:lampGlowMats.length?lampGlowMats[0].mat.opacity:0};
   if(!glowMats){ // every emissive material in the scene, turned up at night
     glowMats=[];var seen=[];
     scene.traverse(function(o){
       if(!o.isMesh||!o.material)return;
       (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
         if(m.emissive&&m.emissiveIntensity>0&&seen.indexOf(m)<0&&
+           buildingGlowMats.indexOf(m)<0&& // windows ramp on duskGlow above, not here
            (m.emissive.r+m.emissive.g+m.emissive.b)>0.02){
           seen.push(m);glowMats.push({mat:m,base:m.emissiveIntensity});
         }
@@ -2455,8 +2741,9 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
 }
 (function lap2World(){
   function beamMat(color,base){
-    var m=new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:0,
-      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+    var m=softenShaft(new THREE.MeshBasicMaterial({color:color,vertexColors:true,
+      transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+      depthWrite:false,side:THREE.DoubleSide,fog:false}));
     lap2Beams.push({mat:m,base:base});return m;
   }
   function glowSphere(parent,x,y,z,r,color){
@@ -2503,12 +2790,14 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
    [880,96,-455,0xff8a5c,3.4]].forEach(function(def){
     var pivot=new THREE.Group();pivot.position.set(def[0],def[1],def[2]);
     pivot.rotation.y=def[4];
-    var cone=new THREE.Mesh(new THREE.ConeGeometry(30,300,20,1,true),beamMat(def[3],0.24));
+    var cone=new THREE.Mesh(shaftConeGeo(30,300,20,1.6,0.1),beamMat(def[3],0.1));
     cone.rotation.x=Math.PI;cone.position.y=150;cone.renderOrder=6;
     var tilt=new THREE.Group();tilt.rotation.z=0.52;tilt.add(cone);pivot.add(tilt);
     scene.add(pivot);
     window.__nightSearchlights.push({pivot:pivot,phase:def[4]});
     glowSphere(pivot,0,0,0,0.9,def[3]);
+    var bloom=sourceBloom(def[3],17);pivot.add(bloom);
+    lap2Beams.push({mat:bloom.material,base:0.5});
   });
   // Glowing SR-520 edge strips at night
   [[ROAD_HALF+0.75,0x54e0ff],[-ROAD_HALF-0.75,0xff8ad8]].forEach(function(def){
@@ -2519,13 +2808,17 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   });
   // Light-rail headlight beams, both cab ends (direction picks one)
   [-1,1].forEach(function(dir){
-    var m=new THREE.MeshBasicMaterial({color:0xfff2cc,transparent:true,opacity:0,
-      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
-    var cone=new THREE.Mesh(new THREE.ConeGeometry(3.4,30,16,1,true),m);
+    var m=softenShaft(new THREE.MeshBasicMaterial({color:0xfff2cc,vertexColors:true,
+      transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+      depthWrite:false,side:THREE.DoubleSide,fog:false}));
+    var cone=new THREE.Mesh(shaftConeGeo(3.4,30,16,1.5,0.08),m);
     cone.rotation.x=dir>0?-Math.PI/2:Math.PI/2;
     cone.position.set(0,1.25,dir*(6.2+15));cone.renderOrder=6;
     bellevueMonoCars[dir>0?3:0].g.add(cone); // on the cab car, articulates with it
-    monoBeams.push({mat:m,dir:dir,mesh:cone});
+    var bloom=sourceBloom(0xfff2cc,3.2);
+    bloom.position.set(0,1.25,dir*6.4);
+    bellevueMonoCars[dir>0?3:0].g.add(bloom);
+    monoBeams.push({mat:m,dir:dir,mesh:cone,glow:bloom,glowMat:bloom.material});
   });
   // Ferry string lights for the night crossing
   stringLights(ferry,-5.6,10.8,-18,-5.6,10.8,18,16);
@@ -2681,12 +2974,15 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   blinkLight(floatplane,-7.35,1.35,1.15,0.24,0xff2222,0);
   blinkLight(floatplane,7.35,1.35,1.15,0.24,0x22ff66,Math.PI);
   blinkLight(floatplane,0,2.45,-4.4,0.24,0xffffff,1.2);
-  var fpBeamMat=new THREE.MeshBasicMaterial({color:0xfff2cc,transparent:true,opacity:0,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
-  lap2Beams.push({mat:fpBeamMat,base:0.3});
-  var fpBeam=new THREE.Mesh(new THREE.ConeGeometry(4.2,34,16,1,true),fpBeamMat);
+  var fpBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff2cc,vertexColors:true,
+    transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+    depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  lap2Beams.push({mat:fpBeamMat,base:0.14});
+  var fpBeam=new THREE.Mesh(shaftConeGeo(4.2,34,16,1.5,0.08),fpBeamMat);
   fpBeam.rotation.x=-Math.PI/2;fpBeam.position.set(0,-0.4,21.5);fpBeam.renderOrder=6;
   floatplane.add(fpBeam);
+  var fpBloom=sourceBloom(0xfff2cc,5);fpBloom.position.set(0,-0.4,4.7);
+  floatplane.add(fpBloom);lap2Beams.push({mat:fpBloom.material,base:0.5});
   floatplane.scale.setScalar(1.5);
   floatplane.position.set(300,34,-545);
   // Helicopter with sweeping searchlight
@@ -2717,12 +3013,15 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   blinkLight(helicopter,-1.75,0.2,0.6,0.2,0xff2222,0);
   blinkLight(helicopter,1.75,0.2,0.6,0.2,0x22ff66,Math.PI);
   heliBeam=new THREE.Group();heliBeam.position.set(0,-1.35,1.9);helicopter.add(heliBeam);
-  var heliBeamMat=new THREE.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:0,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
-  lap2Beams.push({mat:heliBeamMat,base:0.34});
-  var heliCone=new THREE.Mesh(new THREE.ConeGeometry(7.5,52,18,1,true),heliBeamMat);
+  var heliBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff6d8,vertexColors:true,
+    transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+    depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  lap2Beams.push({mat:heliBeamMat,base:0.15});
+  var heliCone=new THREE.Mesh(shaftConeGeo(7.5,52,18,1.6,0.06),heliBeamMat);
   heliCone.position.y=-26;heliCone.renderOrder=6;heliBeam.add(heliCone);
   glowSphere(helicopter,0,-1.35,1.9,0.42,0xfff6d8);
+  var heliBloom=sourceBloom(0xfff6d8,4.2);heliBloom.position.set(0,-1.35,1.9);
+  helicopter.add(heliBloom);lap2Beams.push({mat:heliBloom.material,base:0.55});
   helicopter.scale.setScalar(1.45);
   // Lit blimp circling downtown / Bellevue
   blimp=new THREE.Group();blimp.visible=false;scene.add(blimp);
@@ -3149,7 +3448,7 @@ function updateBoeingJet(){
    and a pulsing underside beam. Deterministic in player metres
    past the trigger, like the jet, so boosting just hurries it
    along its darting path. */
-var ufoSaucer=null,ufoLights=null,ufoBeamMat=null,ufoLightMats=[];
+var ufoSaucer=null,ufoLights=null,ufoBeamMat=null,ufoGlowMat=null,ufoLightMats=[];
 var UFO_LEN=JET_LEN,UFO_LAT0=270,UFO_LAT1=-145,UFO_ALT=178,UFO_DROP=22;
 var UFO_SHOW_END=JET_SHOW_END; // same visible window as the jet
 var ufoOrigin=new THREE.Vector3(),ufoVel=new THREE.Vector3();
@@ -3234,11 +3533,13 @@ function ufoFlyover(rel){
     new THREE.MeshStandardMaterial({color:0xd8fbff,emissive:0x9feaff,
       emissiveIntensity:3,roughness:0.3}));
   core.scale.y=0.6;core.position.y=-4.8;g.add(core);
-  ufoBeamMat=new THREE.MeshBasicMaterial({color:0x9feaff,transparent:true,
-    opacity:0.12,blending:THREE.AdditiveBlending,depthWrite:false,
-    side:THREE.DoubleSide,fog:false});
-  var beam=new THREE.Mesh(new THREE.ConeGeometry(13,64,24,1,true),ufoBeamMat);
+  ufoBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0x9feaff,vertexColors:true,
+    transparent:true,opacity:0.06,blending:THREE.AdditiveBlending,
+    depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  var beam=new THREE.Mesh(shaftConeGeo(13,64,24,1.6,0.05),ufoBeamMat);
   beam.position.y=-36;beam.renderOrder=6;g.add(beam);
+  var ufoBloom=sourceBloom(0x9feaff,17);ufoBloom.position.y=-4.8;
+  g.add(ufoBloom);ufoGlowMat=ufoBloom.material;
   g.traverse(function(o){
     if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material])
       .forEach(function(m){if(m)m.fog=false;});
@@ -3267,7 +3568,9 @@ function updateUfo(){
   ufoLightMats.forEach(function(l){
     l.mat.emissiveIntensity=1.3+1.7*Math.max(0,Math.sin(elapsed*6+l.phase));
   });
-  if(ufoBeamMat)ufoBeamMat.opacity=0.09+0.05*(0.5+0.5*Math.sin(elapsed*3.3));
+  var ufoPulse=0.5+0.5*Math.sin(elapsed*3.3);
+  if(ufoBeamMat)ufoBeamMat.opacity=0.045+0.03*ufoPulse;
+  if(ufoGlowMat)ufoGlowMat.opacity=0.36+0.16*ufoPulse;
 }
 
 yield 'Inflating balloons…';
@@ -3750,7 +4053,7 @@ var motes=(function(){
     gv.addColorStop(0,'rgba(0,0,0,0)');gv.addColorStop(1,'rgba(0,0,0,1)');
     g.globalCompositeOperation='destination-out';g.fillStyle=gv;g.fillRect(0,0,128,256);
   });
-  var shaftMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.15,
+  var shaftMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.09,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
   [[70,26,-70,0.5],[88,30,30,0.9],[62,24,120,0.3],[-110,22,-150,1.2],
    [-44,20,90,0.7],[90,34,-442,0.4],[-30,24,285,1.0],[430,26,-532,0.6]].forEach(function(def){
@@ -3861,6 +4164,14 @@ function updateFX(dt){
     rimLight.position.copy(player.mesh.position).addScaledVector(pf.tan,-4.5);
     rimLight.position.y+=3.4;
     rimLight.intensity+=(((inTunnel)?60:16+nightT*30)-rimLight.intensity)*Math.min(1,dt*4);
+    /* Traffic headlights: on from dusk (applyNight), and eased
+       on in the tunnel at any hour, like the player's. */
+    var hlWant=Math.max(Math.min(1,Math.max(0,(nightT-0.05)/0.75)),
+      inTunnel?1:0);
+    trafficHeadlightLevel+=(hlWant-trafficHeadlightLevel)*Math.min(1,dt*4);
+    trafficHeadlightMats.forEach(function(l){
+      l.mat.opacity=l.base*trafficHeadlightLevel;
+      l.mat.visible=trafficHeadlightLevel>0.01;});
   }
   sparks.update(dt);dustPuffs.update(dt);
   // cloth flags wave
@@ -4373,6 +4684,51 @@ function makeCar(type,color,opts){
     });
     g.add(box(2.02,0.12,0.46,carbon,0,0.2,2.36));
     addWheels(1.52,-1.52,0.94,0.98,0.4,0xe2e7ec,0.43,10,0.46);
+  }
+  /* Headlights for the other cars (the player's car has a real
+     SpotLight instead): twin fresnel-softened beam cones from
+     the lenses down to the road, one shared lit pool ahead of
+     the nose, and a small glow sprite at each lens. Simulated
+     like the street lamps — 15 real spotlights would sink the
+     phone — with shared geometry/materials across every car,
+     faded in from dusk by applyNight (and in the tunnel by
+     updateFX), invisible by day. Transparent, so the static
+     optimiser's mergeGroup leaves them alone. */
+  if(!opts.player){
+    if(!trafficBeamMat){
+      trafficBeamGeo=shaftConeGeo(2.3,10.8,12,1.5,0.04);
+      trafficPoolGeo=headlightPoolGeo();
+      trafficBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff0c8,
+        vertexColors:true,transparent:true,opacity:0,
+        blending:THREE.AdditiveBlending,depthWrite:false,
+        side:THREE.DoubleSide}));
+      trafficPoolMat=new THREE.MeshBasicMaterial({color:0xffeec4,
+        vertexColors:true,transparent:true,opacity:0,
+        blending:THREE.AdditiveBlending,depthWrite:false,
+        side:THREE.DoubleSide});
+      trafficBeamMat.visible=false;trafficPoolMat.visible=false;
+      trafficHeadlightMats.push({mat:trafficBeamMat,base:0.2});
+      trafficHeadlightMats.push({mat:trafficPoolMat,base:0.52});
+    }
+    var lensY=type==='gt3'?0.72:(type==='countach'?0.44:0.52);
+    var lensZ=type==='gt3'?2.28:(type==='countach'?2.42:2.4);
+    [-0.68,0.68].forEach(function(x){
+      var apex=new THREE.Vector3(x,lensY,lensZ);
+      var target=new THREE.Vector3(x*1.32,0.08,lensZ+10.8);
+      var beam=new THREE.Mesh(trafficBeamGeo,trafficBeamMat);
+      beam.position.addVectors(apex,target).multiplyScalar(0.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+        apex.clone().sub(target).normalize());
+      beam.name='traffic-headlight-beam';beam.renderOrder=6;g.add(beam);
+      var glow=sourceBloom(0xfff2cc,1.5);
+      glow.position.set(x,lensY,lensZ+0.18);
+      glow.material.visible=false;g.add(glow);
+      trafficHeadlightMats.push({mat:glow.material,base:0.5});
+    });
+    var hlPool=new THREE.Mesh(trafficPoolGeo,trafficPoolMat);
+    hlPool.position.set(0,0.07,lensZ-0.2);
+    hlPool.name='traffic-headlight-pool';hlPool.renderOrder=6;g.add(hlPool);
+    g.userData.headlightBeams=2;g.userData.headlightPool=true;
   }
   // soft blob shadow to ground the car
   var blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.4),
@@ -5526,6 +5882,7 @@ function optimiseStaticScene(){
       part.instanceMatrix.needsUpdate=true;
       if(part.instanceColor)part.instanceColor.needsUpdate=true;
       part.castShadow=im.castShadow;part.receiveShadow=im.receiveShadow;
+      part.renderOrder=im.renderOrder; // lamp glow/shafts draw after opaque
       part.matrixAutoUpdate=false;part.name='instanced-chunk';
       if(part.computeBoundingSphere)part.computeBoundingSphere();
       scene.add(part);
@@ -5784,7 +6141,10 @@ function step(dt){
     // Lap-2 dwell stays at Bellevue station (reset on restart).
     monoBeams.forEach(function(b){
       b.mesh.visible=b.dir===monoDir;
-      b.mat.opacity=0.34*Math.max(0,(nightT-0.35)/0.65);
+      if(b.glow)b.glow.visible=b.dir===monoDir;
+      var beamNight=Math.max(0,(nightT-0.35)/0.65);
+      b.mat.opacity=0.16*beamNight;
+      if(b.glowMat)b.glowMat.opacity=0.55*beamNight;
     });
     var doorTarget=monoState==='dwell'?1:0;
     monoDoor+=Math.max(-dt*0.9,Math.min(dt*0.9,doorTarget-monoDoor));
@@ -6240,6 +6600,18 @@ function runTrackTest(){
     'day lap 1, dusk at the lap-2 start line, full night by '+
     '42% of lap 2 (before the SR-520 crossing)');
   applyNight(1,true);
+  var nightWinOn=buildingGlowMats.length>=12&&buildingGlowMats.every(function(m){
+    return m.emissiveMap&&m.emissiveIntensity>1;});
+  var winLit=0,winTotal=0;
+  bTexes.forEach(function(t){winLit+=t.glowLit;winTotal+=t.glowTotal;});
+  var winLitFrac=winTotal?winLit/winTotal:0;
+  var nightLampOn=lampGlowCount>100&&lampGlowMats.length===4&&
+    lampGlowMats.every(function(l){return l.mat.visible&&l.mat.opacity>0.05;});
+  var lampLight=window.__bubuLampLight||{};
+  var nightTrafficLights=otherCars.length>=10&&otherCars.every(function(c){
+      return c.mesh.userData.headlightBeams===2&&c.mesh.userData.headlightPool;})&&
+    trafficHeadlightMats.length>=4&&trafficHeadlightMats.every(function(l){
+      return l.mat.visible&&l.mat.opacity>0.05;});
   var nightHeadlight=headlightTarget(false);
   var nightSkyDark=sky.material.uniforms.top.value.r<0.05&&
     sky.material.uniforms.top.value.b<0.2;
@@ -6253,6 +6625,33 @@ function runTrackTest(){
     lap2.searchlights+' sweeping searchlight beams (Needle, Bellevue, '+
     'downtown, stadium, bridge) · stars + moon · cyan/magenta SR-520 '+
     'edge glow · signs/lamps/headlights turned up');
+  check('Building windows lit randomly at night, dark by day',
+    nightWinOn&&winLitFrac>0.04&&winLitFrac<0.2&&
+    buildingGlowMats.every(function(m){return m.emissiveIntensity===0;}),
+    Math.round(winLitFrac*100)+'% of windows lit at random (sparse, '+
+    'warm/cool, floor by floor) across '+buildingGlowMats.length+
+    ' facade materials (city, downtown towers, Pike Place, Bellevue) '+
+    '· emissive off in day');
+  check('Street-lamp volumetric shafts at night only',
+    nightLampOn&&lampGlowMats[0].base>=0.12&&lampGlowMats[1].base>=0.18&&
+    lampGlowMats[3].base>0.7&&lampGlowMats[3].base<0.85&&
+    lampLight.bloomRadius>=2.2&&lampLight.poolLength>19&&
+    lampLight.poolLength>lampLight.poolWidth*2.5&&lampLight.poolBase<0.34&&
+    lampGlowMats.every(function(l){
+      return !l.mat.visible&&l.mat.opacity===0;}),
+    lampGlowCount+' lamps with a spherical glow (radius '+
+    (lampLight.bloomRadius||0).toFixed(2)+' m, dimmed 20%, fading to '+
+    'zero at the rim) + fresnel-softened shafts aimed at the centre '+
+    'of the closest lane in front, at 2x strength, + lane pools '+
+    Math.round(lampLight.poolLength||0)+' m long along the road x '+
+    Math.round(lampLight.poolWidth||0)+' m wide (2x longer, not wider, '+
+    'cosine-diffused), faded in from dusk · not drawn in lap-1 day');
+  check('Other cars have headlights at night',
+    nightTrafficLights&&trafficHeadlightMats.every(function(l){
+      return !l.mat.visible&&l.mat.opacity===0;}),
+    otherCars.length+' other cars each with twin beam cones, a lit '+
+    'pool ahead of the nose and lens glow, on from dusk (and in the '+
+    'tunnel), off in lap-1 day');
   check('Lap 1 day brighter, headlights off in day',
     sun.intensity>1.35&&renderer.toneMappingExposure>1.05&&
     headlightTarget(false)===0&&headlightTarget(true)===230&&
