@@ -75,6 +75,25 @@
   .card .big{font-size:30px;font-weight:900;font-style:italic}
   .cta{margin-top:16px;background:linear-gradient(180deg,#ffb03a,#f07d12);color:#fff;font-size:20px;font-weight:900;font-style:italic;letter-spacing:.05em;border-radius:12px;padding:13px 34px;box-shadow:0 6px 0 #a34e05}
   .cta:active{transform:translateY(3px);box-shadow:0 3px 0 #a34e05}
+  /* Gear settings card: compact name + toggle rows, × to close */
+  #settingsOverlay{z-index:12}
+  #settingsOverlay .card{position:relative;max-width:320px;padding:14px 18px 8px;text-align:left}
+  #settingsOverlay .card h1{font-size:22px;margin:0 36px 6px 0}
+  #pausedTag{font-size:13px;font-style:normal;font-weight:700;color:#fff;opacity:.75;margin-left:8px;vertical-align:2px}
+  #settingsClose{position:absolute;top:6px;right:6px;width:36px;height:36px;
+    font-size:22px;line-height:1;opacity:.85}
+  #settingsClose:active{opacity:1;transform:scale(.92)}
+  .settingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 2px;border-top:1px solid rgba(255,255,255,.18)}
+  .settingRow .settingName{font-size:16px;font-weight:800;font-style:italic;line-height:1.2;white-space:nowrap}
+  .toggleBtn{flex:0 0 auto;min-width:54px;padding:6px 12px;border-radius:999px;
+    border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);
+    font-size:14px;font-weight:900;font-style:italic}
+  .toggleBtn[aria-pressed="true"]{background:linear-gradient(180deg,#ffb03a,#f07d12);
+    border-color:#ffd23f;box-shadow:0 3px 0 #a34e05}
+  .toggleBtn:active{transform:scale(.96)}
+  #gyroStatus{font-size:13px;line-height:1.35;opacity:.9;margin:8px 2px 6px}
+  #gyroStatus:empty{display:none}
   /* Track-test results live in the Info card, below the how-to-play
      text and its DRIVE button, so closing never means scrolling
      through the whole test first */
@@ -155,7 +174,7 @@
 <div id="menuWrap">
   <div id="menuBar">
     <button id="restartBtn">↺ Restart</button>
-    <button id="soundBtn">🔊 Sound</button>
+    <button id="settingsBtn" aria-label="Settings">⚙ Settings</button>
     <button id="infoBtn">ⓘ Info</button>
   </div>
   <button id="menuBtn" aria-label="Menu">☰</button>
@@ -174,14 +193,30 @@
   </div>
 </div>
 
+<div class="overlay" id="settingsOverlay">
+  <div class="card">
+    <button id="settingsClose" aria-label="Close settings">×</button>
+    <h1>⚙ Settings<span id="pausedTag">⏸ Paused</span></h1>
+    <div class="settingRow">
+      <div class="settingName">🔊 Sound</div>
+      <button class="toggleBtn" id="soundBtn" aria-pressed="true">On</button>
+    </div>
+    <div class="settingRow">
+      <div class="settingName">📱 Gyro steering</div>
+      <button class="toggleBtn" id="gyroBtn" aria-pressed="false">Off</button>
+    </div>
+    <p id="gyroStatus" aria-live="polite"></p>
+  </div>
+</div>
+
 <div class="overlay" id="infoOverlay">
   <div class="card">
     <h1>BUBU CAR</h1><h2>SEATTLE CRUISE</h2>
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
-    <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you.</p>
+    <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly!</p>
     <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20%. Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection.</p>
-    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead → Downtown → Stadium → I-90 Tunnel.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
+    <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer darts erratically across the same spot from right to left instead) → Downtown → Stadium → I-90 Tunnel.</p>
     <p>Honda NSX 1990 model by <a href="https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d" target="_blank" rel="noopener">Lexyc16 on Sketchfab</a>, licensed CC BY 4.0.</p>
     <p>McLaren P1 model by <a href="https://sketchfab.com/3d-models/mclaren-p1-purple-c6f5396be6094a66a9fee8ccac3e4a6e" target="_blank" rel="noopener">asimtipsbangla on Sketchfab</a>, licensed CC BY 4.0.</p>
     <p>Lamborghini Aventador model by <a href="https://sketchfab.com/3d-models/e328d9f5dcfd48bdbe8c73324b52ece3" target="_blank" rel="noopener">Outlaw Games on Sketchfab</a>, licensed CC BY-NC 4.0.</p>
@@ -1944,8 +1979,8 @@ yield 'Raising Mt. Rainier…';
 
 yield 'Raising route arches…';
 /* Route arches */
-/* Overhead signs (route-arch banners, bridge truss signs, the
-   Alaskan Way gantry, tunnel portal signs) fade gradually as you
+/* Overhead signs (route-arch banners, bridge truss signs,
+   tunnel portal signs) fade gradually as you
    approach — solid until 50 m out, easing down to 40% opacity by
    10 m from the camera — so a sign never smacks into and blocks
    the viewport as you drive under it. They are solid again from
@@ -2839,10 +2874,12 @@ var JET_S0=MONO_S1-60,JET_LEN=358; // nose in ~57 m after the train stops (cruis
 var JET_AHEAD=400,JET_LAT0=-270,JET_LAT1=145,JET_ALT=150,JET_CLIMB=100,JET_FWD=1.14;
 var JET_SHOW_END=580; // rel where centre, tail and contrails are out of frame
 var jetOrigin=new THREE.Vector3(),jetVel=new THREE.Vector3();
+var jetTan=new THREE.Vector3(),jetRight=new THREE.Vector3();
 (function jetPath(){
   var ref=frameAt(JET_S0+JET_LEN/2,makeFrame());
   var tan=ref.tan.clone();tan.y=0;tan.normalize();     // fixed basis,
   var right=ref.right.clone();right.y=0;right.normalize(); // sampled once
+  jetTan.copy(tan);jetRight.copy(right); // shared with the night UFO
   var trig=frameAt(JET_S0,makeFrame());
   jetOrigin.copy(trig.pos).addScaledVector(tan,JET_AHEAD)
     .addScaledVector(right,JET_LAT0);
@@ -3099,6 +3136,138 @@ function updateBoeingJet(){
      velocity's upward component pitches the nose up ~10° for
      the whole climb. */
   boeingJet.lookAt(jetPosAt(rel+40,_jetNext));
+}
+
+/* Night-lap UFO: on lap 2 the Boeing's slot is taken by a glowing
+   saucer. Same trigger point (JET_S0, shortly after the light rail
+   would have stopped at Eastside on lap 1) and the same sky
+   corridor ~400 m ahead, but it flies right -> left — entering
+   from the right where the jet exits — and erratically: layered
+   sine wobbles in lateral, altitude and forward surge (bounded,
+   so it still enters and leaves off-screen and never pops), a
+   wobbling tilt, a counter-rotating ring of coloured rim lights
+   and a pulsing underside beam. Deterministic in player metres
+   past the trigger, like the jet, so boosting just hurries it
+   along its darting path. */
+var ufoSaucer=null,ufoLights=null,ufoBeamMat=null,ufoLightMats=[];
+var UFO_LEN=JET_LEN,UFO_LAT0=270,UFO_LAT1=-145,UFO_ALT=178,UFO_DROP=22;
+var UFO_SHOW_END=JET_SHOW_END; // same visible window as the jet
+var ufoOrigin=new THREE.Vector3(),ufoVel=new THREE.Vector3();
+(function ufoPath(){
+  var trig=frameAt(JET_S0,makeFrame());
+  ufoOrigin.copy(trig.pos).addScaledVector(jetTan,JET_AHEAD)
+    .addScaledVector(jetRight,UFO_LAT0);
+  ufoOrigin.y=UFO_ALT;
+  ufoVel.copy(jetTan).multiplyScalar(JET_FWD)
+    .addScaledVector(jetRight,(UFO_LAT1-UFO_LAT0)/UFO_LEN);
+  ufoVel.y=-UFO_DROP/UFO_LEN; // gentle overall descent, wobble on top
+})();
+function ufoWobble(rel){
+  return{lat:Math.sin(rel*0.045)*14+Math.sin(rel*0.013+1.7)*10,
+         alt:Math.sin(rel*0.055+0.6)*13+Math.sin(rel*0.021)*8,
+         ahead:Math.sin(rel*0.03+0.4)*18};
+}
+function ufoPosAt(rel,out){
+  var w=ufoWobble(rel);
+  out.copy(ufoOrigin).addScaledVector(ufoVel,rel)
+    .addScaledVector(jetRight,w.lat).addScaledVector(jetTan,w.ahead);
+  out.y+=w.alt;
+  return out;
+}
+function ufoFlyover(rel){
+  var w=ufoWobble(rel);
+  return{lat:UFO_LAT0+(UFO_LAT1-UFO_LAT0)*rel/UFO_LEN+w.lat,
+         alt:UFO_ALT-UFO_DROP*rel/UFO_LEN+w.alt,
+         ahead:JET_AHEAD+(JET_FWD-1)*rel+w.ahead};
+}
+(function buildUfo(){
+  var g=new THREE.Group();g.visible=false;
+  var hull=new THREE.MeshStandardMaterial({color:0x9db4c8,roughness:0.28,
+    metalness:0.85,emissive:0x1b2f4a,emissiveIntensity:0.55});
+  var hullDark=new THREE.MeshStandardMaterial({color:0x4a5a6c,roughness:0.4,
+    metalness:0.8,emissive:0x101c2c,emissiveIntensity:0.5});
+  var disc=new THREE.Mesh(new THREE.SphereGeometry(19,36,18),hull);
+  disc.scale.y=0.2;g.add(disc); // the dish: 38 m across, flattened
+  var belly=new THREE.Mesh(new THREE.SphereGeometry(15,32,16),hullDark);
+  belly.scale.y=0.22;belly.position.y=-1.7;g.add(belly);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(18.2,1.15,12,48),
+    new THREE.MeshStandardMaterial({color:0x54e0ff,emissive:0x54e0ff,
+      emissiveIntensity:1.5,roughness:0.35}));
+  rim.rotation.x=Math.PI/2;rim.position.y=-0.3;g.add(rim);
+  // Glass dome with a little pilot inside
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(8.6,28,18),
+    new THREE.MeshStandardMaterial({color:0x9feaff,emissive:0x2fb9ff,
+      emissiveIntensity:1.05,roughness:0.15,metalness:0.1,
+      transparent:true,opacity:0.62,depthWrite:false}));
+  dome.scale.y=0.62;dome.position.y=2.1;dome.renderOrder=4;g.add(dome);
+  var pilot=new THREE.Group();pilot.position.y=2.4;g.add(pilot);
+  var pilotMat=new THREE.MeshStandardMaterial({color:0x7de08a,
+    emissive:0x2e7d3a,emissiveIntensity:0.7,roughness:0.6});
+  var head=new THREE.Mesh(new THREE.SphereGeometry(2.3,18,14),pilotMat);
+  head.scale.y=1.15;head.position.y=2.6;pilot.add(head);
+  pilot.add(cyl(1.1,1.7,2.6,pilotMat,0,0.2,0,12));
+  [-0.85,0.85].forEach(function(ex){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8),
+      mat(0x10161c,0.35));
+    eye.position.set(ex,2.9,2.0);pilot.add(eye);
+  });
+  var beaconMat=new THREE.MeshStandardMaterial({color:0xff5ad8,
+    emissive:0xff5ad8,emissiveIntensity:2.2,roughness:0.35});
+  var beacon=new THREE.Mesh(new THREE.SphereGeometry(1.15,14,10),beaconMat);
+  beacon.position.y=7.6;g.add(beacon);
+  ufoLightMats.push({mat:beaconMat,phase:0});
+  // Ring of coloured rim lights, counter-rotating as it flies
+  ufoLights=new THREE.Group();g.add(ufoLights);
+  var orbCols=[0x54e0ff,0xff5ad8,0xffd23f,0x54ff9a];
+  for(var i=0;i<16;i++){
+    var a=i/16*Math.PI*2,col=orbCols[i%4];
+    var om=new THREE.MeshStandardMaterial({color:col,emissive:col,
+      emissiveIntensity:2.2,roughness:0.35});
+    var orb=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10),om);
+    orb.position.set(Math.cos(a)*18.4,-0.5,Math.sin(a)*18.4);
+    ufoLights.add(orb);
+    ufoLightMats.push({mat:om,phase:i*0.9});
+  }
+  // Underside hub, core light and search beam
+  g.add(cyl(4.2,6.2,2.4,hullDark,0,-3.6,0,24));
+  var core=new THREE.Mesh(new THREE.SphereGeometry(2.4,16,12),
+    new THREE.MeshStandardMaterial({color:0xd8fbff,emissive:0x9feaff,
+      emissiveIntensity:3,roughness:0.3}));
+  core.scale.y=0.6;core.position.y=-4.8;g.add(core);
+  ufoBeamMat=new THREE.MeshBasicMaterial({color:0x9feaff,transparent:true,
+    opacity:0.12,blending:THREE.AdditiveBlending,depthWrite:false,
+    side:THREE.DoubleSide,fog:false});
+  var beam=new THREE.Mesh(new THREE.ConeGeometry(13,64,24,1,true),ufoBeamMat);
+  beam.position.y=-36;beam.renderOrder=6;g.add(beam);
+  g.traverse(function(o){
+    if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material])
+      .forEach(function(m){if(m)m.fog=false;});
+  });
+  scene.add(g);
+  ufoSaucer=g;
+  if(window.__bubuLap2)window.__bubuLap2.aircraft.push('ufo saucer');
+  window.__bubuUfo={triggerS:Math.round(JET_S0),sameTriggerAsJet:true,
+    lap:2,direction:'right-to-left',lat0:UFO_LAT0,lat1:UFO_LAT1,
+    alt:UFO_ALT,erratic:true,wobbleLat:24,wobbleAlt:21,prewarmed:false};
+})();
+function updateUfo(){
+  if(!ufoSaucer)return;
+  var rel=dsWrap(player.s,JET_S0); // same trigger point as the Boeing
+  var show=game.lap>=2&&rel>-45&&rel<UFO_SHOW_END; // night lap only
+  ufoSaucer.visible=show;
+  if(!show)return;
+  ufoPosAt(rel,ufoSaucer.position);
+  // Erratic attitude: slow spin under a double-frequency wobble, so
+  // the dish rocks and the beam sweeps as it darts across.
+  ufoSaucer.rotation.set(
+    Math.sin(elapsed*2.1)*0.14+Math.sin(rel*0.05)*0.1,
+    elapsed*0.55,
+    Math.cos(elapsed*1.7+1)*0.16);
+  if(ufoLights)ufoLights.rotation.y=-elapsed*2.4;
+  ufoLightMats.forEach(function(l){
+    l.mat.emissiveIntensity=1.3+1.7*Math.max(0,Math.sin(elapsed*6+l.phase));
+  });
+  if(ufoBeamMat)ufoBeamMat.opacity=0.09+0.05*(0.5+0.5*Math.sin(elapsed*3.3));
 }
 
 yield 'Inflating balloons…';
@@ -3418,21 +3587,9 @@ yield 'Dressing downtown streets…';
       scene.add(g);
     });
   });
-  // freeway sign gantries (Ridge Racer flavour)
-  // No SR-520 EAST or DOWNTOWN gantry (the DOWNTOWN route arch
-  // already marks that spot), and no I-90 TUNNEL gantry — the
-  // tunnel portal itself carries that sign, no overhead duplicate.
-  [[sNear(-70,215),'ALASKAN WAY','#0d3a5c']].forEach(function(def){
-    frameAt(def[0],fr);
-    var g=new THREE.Group();g.position.copy(fr.pos);g.rotation.y=Math.atan2(fr.tan.x,fr.tan.z);
-    var post=mat(0x6d7d84,0.5,0.7);
-    [-1,1].forEach(function(side){g.add(cyl(0.32,0.4,8.6,post,side*(ROAD_HALF+1.4),4.3,0,10));});
-    var truss=box((ROAD_HALF+1.4)*2,0.55,0.55,post,0,8.4,0);g.add(truss);
-    var sign=signBoard(def[1],def[2],'#ffffff','',15,3.2);
-    sign.position.set(0,6.7,-0.4);sign.rotation.y=Math.PI;g.add(sign);
-    scene.add(g);
-    var signPos=fr.pos.clone();signPos.y+=6.7;registerBanner(sign,signPos);
-  });
+  // No freeway sign gantries overhead: the Alaskan Way gantry was
+  // removed, the DOWNTOWN route arch already marks that spot, and
+  // the tunnel portal carries its own sign — no overhead duplicates.
   // red/white barriers on the downtown descent + tunnel approach
   [[sNear(700,-28),sNear(155,74)],[sNear(82,192),TUNNEL_S0-8]].forEach(function(seg){
     for(var s=seg[0];s<seg[1];s+=6){
@@ -4630,8 +4787,8 @@ try{
 
 // Two fellow cruisers in nice cars, just out for a drive like you.
 var cruisers=[
-  {name:'GT3 RS',s:162,lat:-4.4,latTarget:-4.4,speed:24.5,base:24.5,mesh:makeCar('gt3',0xf2f4f6,{accent:0xd8382e,shiny:true}),frame:makeFrame(),laneT:9,prevDs:0},
-  {name:'Countach',s:186,lat:4.4,latTarget:4.4,speed:26,base:26,mesh:makeCar('countach',0x9be01e,{shiny:true}),frame:makeFrame(),laneT:13,prevDs:0}
+  {name:'GT3 RS',s:162,lat:-4.4,latTarget:-4.4,speed:24.5,base:24.5,mesh:makeCar('gt3',0xf2f4f6,{accent:0xd8382e,shiny:true}),frame:makeFrame(),laneT:9,prevDs:0,passPending:false,passTainted:false,passMinLat:1e9},
+  {name:'Countach',s:186,lat:4.4,latTarget:4.4,speed:26,base:26,mesh:makeCar('countach',0x9be01e,{shiny:true}),frame:makeFrame(),laneT:13,prevDs:0,passPending:false,passTainted:false,passMinLat:1e9}
 ];
 cruisers.forEach(function(r){scene.add(r.mesh);});
 
@@ -4643,7 +4800,7 @@ var traffic=[];
     var t=types[i%3],spd=rr(14.5,20.5);
     var car={name:null,s:300+i*(TRACK_LEN-380)/13+rr(-25,25),lat:LANES[i%3],latTarget:LANES[i%3],
       speed:spd,base:spd,mesh:makeCar(t,palette[i%palette.length],{accent:0x222222}),
-      frame:makeFrame(),laneT:rr(8,16),prevDs:0};
+      frame:makeFrame(),laneT:rr(8,16),prevDs:0,passPending:false,passTainted:false,passMinLat:1e9};
     if(LITE&&i%2===1)car.mesh.visible=false;
     scene.add(car.mesh);traffic.push(car);
   }
@@ -4762,10 +4919,13 @@ function resetGame(){
   cruisers[0].s=162;cruisers[0].lat=-4.4;cruisers[0].latTarget=-4.4;
   cruisers[1].s=186;cruisers[1].lat=4.4;cruisers[1].latTarget=4.4;
   traffic.forEach(function(c,i){c.s=(300+i*(TRACK_LEN-380)/13)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=LANES[i%3];});
-  otherCars.forEach(function(c){c.speed=c.base;c.prevDs=0;c.laneT=rr(6,14);});
+  otherCars.forEach(function(c){c.speed=c.base;c.prevDs=0;c.laneT=rr(6,14);
+    c.passPending=false;c.passTainted=false;c.passMinLat=1e9;});
   pads.forEach(function(p){p.takenLap=-1;p.mesh.visible=true;});
   monoState='wait';monoS=null;monoSpeed=0;monoPrevGap=null;
   applyNight(0,true);setLap2Visible(false);
+  if(boeingJet)boeingJet.visible=false;
+  if(ufoSaucer)ufoSaucer.visible=false;
   document.getElementById('overOverlay').classList.remove('show');
   updateHUD(true);
 }
@@ -4915,6 +5075,8 @@ function startDrive(){
     window.__bubuGLB.playerUsingGLB=!!(player.mesh&&player.mesh.userData.fromGLB);
   }
   game.selecting=false;game.started=true;
+  if(typeof settings!=='undefined'&&settings.gyro){
+    gyroNeutral=null;gyroRaw=0;gyroSmooth=0;}
   document.body.classList.remove('selecting');
   document.getElementById('selectOverlay').classList.remove('show');
   if(selectFirstStart){resetGame();popup('GO!','#7dff8a');}
@@ -4939,9 +5101,138 @@ function resetToSelection(){
   openSelection(true);
 }
 document.getElementById('restartBtn').addEventListener('click',resetToSelection);
-document.getElementById('soundBtn').addEventListener('click',function(){
-  audio.on=!audio.on;this.textContent=audio.on?'🔊 Sound':'🔇 Muted';
+/* Gear settings: sound lives here now, plus experimental gyro
+   steering (default off). Gyro is deliberately gentle so it never
+   feels twitchy: a 4° dead zone around the calibrated hold, full
+   lock only at 28° of tilt, a soft power curve in between, and
+   low-pass smoothing before it reaches the lane-keep spring. The
+   hold you are in when you turn it on (or tap DRIVE) becomes
+   neutral — tilt left to steer left, right to steer right, level
+   to settle back to the middle of the road. While it is on it
+   replaces drag/tap steering (boost gestures still work). */
+var settings={gyro:false};
+var gyroNeutral=null,gyroRaw=0,gyroSmooth=0,gyroListening=false;
+var soundBtn=document.getElementById('soundBtn');
+var gyroBtn=document.getElementById('gyroBtn');
+var gyroStatus=document.getElementById('gyroStatus');
+function setGyroStatus(msg){gyroStatus.textContent=msg||'';}
+function refreshSettingsUI(){
+  soundBtn.textContent=audio.on?'On':'Off';
+  soundBtn.setAttribute('aria-pressed',audio.on?'true':'false');
+  gyroBtn.textContent=settings.gyro?'On':'Off';
+  gyroBtn.setAttribute('aria-pressed',settings.gyro?'true':'false');
+}
+function gyroNormFor(diffDeg){ // tilt past neutral -> -1..1 steering
+  var a=Math.abs(diffDeg);
+  if(a<=4)return 0; // dead zone: small tilts do almost nothing
+  var x=Math.min(1,(a-4)/24); // full lock at 28 degrees
+  return (diffDeg<0?-1:1)*Math.pow(x,1.35); // gentle centre, firmer edges
+}
+function gyroTiltFromEvent(e){
+  if(!e)return null;
+  var ang=0;
+  if(window.screen&&screen.orientation&&
+     typeof screen.orientation.angle==='number')ang=screen.orientation.angle;
+  else if(typeof window.orientation==='number')ang=window.orientation;
+  var t;
+  if(ang===90)t=e.beta;            // landscape: front/back axis steers
+  else if(ang===-90||ang===270)t=-e.beta;
+  else if(ang===180)t=-e.gamma;    // upside-down portrait
+  else t=e.gamma;                  // portrait: left/right tilt steers
+  return (typeof t==='number'&&isFinite(t))?t:null;
+}
+function onDeviceOrientation(e){
+  var tilt=gyroTiltFromEvent(e);
+  if(tilt===null)return;
+  if(gyroNeutral===null){ // first reading = the comfortable hold
+    gyroNeutral=tilt;gyroRaw=0;
+    setGyroStatus(''); // toggle shows On; no status line needed
+    return;
+  }
+  var diff=((tilt-gyroNeutral+540)%360)-180;
+  gyroRaw=gyroNormFor(diff);
+}
+function startGyro(){
+  settings.gyro=true;
+  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;
+  if(!gyroListening){
+    addEventListener('deviceorientation',onDeviceOrientation);
+    gyroListening=true;
+  }
+  refreshSettingsUI();
+  setGyroStatus('Calibrating…');
+  setTimeout(function(){
+    if(settings.gyro&&gyroNeutral===null)
+      setGyroStatus('No motion readings — gyro needs a phone sensor.');
+  },3500);
+}
+function stopGyro(){
+  settings.gyro=false;
+  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;
+  if(gyroListening){
+    removeEventListener('deviceorientation',onDeviceOrientation);
+    gyroListening=false;
+  }
+  // Settle into the nearest lane, like releasing a steering drag.
+  var best=LANES[0];
+  LANES.forEach(function(l){
+    if(Math.abs(l-player.latTarget)<Math.abs(best-player.latTarget))best=l;});
+  player.latTarget=best;
+  refreshSettingsUI();
+  setGyroStatus('');
+}
+gyroBtn.addEventListener('click',function(){
+  initAudio();
+  if(settings.gyro){stopGyro();return;}
+  if(typeof DeviceOrientationEvent==='undefined'){
+    setGyroStatus('Gyro not available on this device.');
+    return;
+  }
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+    // iOS: motion access must be granted from this tap.
+    DeviceOrientationEvent.requestPermission().then(function(result){
+      if(result==='granted')startGyro();
+      else{
+        settings.gyro=false;refreshSettingsUI();
+        setGyroStatus('Motion permission not granted.');
+      }
+    }).catch(function(){
+      settings.gyro=false;refreshSettingsUI();
+      setGyroStatus('Motion permission not granted.');
+    });
+  }else startGyro();
 });
+soundBtn.addEventListener('click',function(){
+  initAudio();
+  audio.on=!audio.on;
+  refreshSettingsUI();
+  if(audio.on)beep(784,0.12,'triangle',0.14,1175);
+});
+/* Settings doubles as pause: opening freezes the drive (player,
+   traffic, ambient animation and the elapsed clock — see step),
+   closing with the × resumes exactly where it left off. */
+function openSettings(){
+  menuWrap.classList.remove('open');
+  game.paused=true;
+  refreshSettingsUI();
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+function closeSettings(){
+  document.getElementById('settingsOverlay').classList.remove('show');
+  game.paused=false;game.started=true;initAudio();
+}
+document.getElementById('settingsBtn').addEventListener('click',openSettings);
+document.getElementById('settingsClose').addEventListener('click',closeSettings);
+refreshSettingsUI();
+window.__bubuSettings={
+  isGyroOn:function(){return settings.gyro;},
+  isSoundOn:function(){return audio.on;},
+  isPaused:function(){return game.paused;},
+  isOpen:function(){return document.getElementById('settingsOverlay')
+    .classList.contains('show');},
+  normFor:gyroNormFor,
+  tiltFromEvent:gyroTiltFromEvent
+};
 /* Info page: how to play first, track-test results after it.
    The test runs fresh on every open so the results below the
    how-to-play text are current. */
@@ -5039,7 +5330,7 @@ function optimiseStaticScene(){
   bayKayaks.forEach(function(b){mark(b.g);});
   lap2Boats.forEach(function(b){mark(b.g);});
   [biplane,floatplane,helicopter,blimp,ferry,monorail,bellevueMonorail,
-   wheel,needleTop,boeingJet].forEach(mark);
+   wheel,needleTop,boeingJet,ufoSaucer].forEach(mark);
   (window.__clouds||[]).forEach(mark);
   hillBalloons.forEach(function(b){mark(b.g);});
   hillGliders.forEach(function(b){mark(b.g);});
@@ -5194,6 +5485,7 @@ function optimiseStaticScene(){
   lap2Boats.forEach(function(b){mergeGroup(b.g);});
   mergeGroup(biplane,[biplaneProp]);
   mergeGroup(boeingJet);
+  mergeGroup(ufoSaucer,[ufoLights]); // rim-light ring stays free to spin
   mergeGroup(floatplane,[floatProp]);
   mergeGroup(helicopter,[heliRotor,heliBeam]);
   mergeGroup(blimp);
@@ -5314,6 +5606,24 @@ yield 'Warming up the jet…';
     window.__bubuJet.meshes=meshes;
     window.__bubuJet.tris=Math.round(tris);
   }
+  if(ufoSaucer){
+    var uCulled=[];
+    ufoSaucer.traverse(function(o){
+      if(o.isMesh){uCulled.push([o,o.frustumCulled]);o.frustumCulled=false;}});
+    ufoSaucer.visible=true;
+    ufoPosAt(UFO_LEN/2,ufoSaucer.position);
+    try{
+      if(composer)composer.render();else renderer.render(scene,camera);
+    }catch(e){}
+    ufoSaucer.visible=false;
+    uCulled.forEach(function(p){p[0].frustumCulled=p[1];});
+    var uMeshes=0;
+    ufoSaucer.traverse(function(o){if(o.isMesh)uMeshes++;});
+    if(window.__bubuUfo){
+      window.__bubuUfo.prewarmed=true;
+      window.__bubuUfo.meshes=uMeshes;
+    }
+  }
 })();
 yield 'Ready!';
 
@@ -5346,7 +5656,7 @@ function tick(){
   try{step(dt);}catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message;}
 }
 function step(dt){
-  elapsed+=dt;
+  if(!game.paused)elapsed+=dt; // settings/info pause freezes the world clock
   if(!game.paused&&!game.selecting){
     /* --- player speed --- */
     var boosting=game.boosting>0;
@@ -5365,6 +5675,13 @@ function step(dt){
     player.speed+=Math.max(-accel*dt,Math.min(accel*dt,targetSpeed-player.speed));
     var ds=player.speed*dt;
     player.s=(player.s+ds)%TRACK_LEN;game.totalDist+=ds;
+    /* --- gyro steering (experimental, settings): smoothed tilt
+       sets the lateral target; a steering drag still wins while
+       the finger is down, and boost gestures are unaffected --- */
+    if(settings.gyro&&!drag.active&&!game.over){
+      gyroSmooth+=(gyroRaw-gyroSmooth)*Math.min(1,dt*3.5);
+      player.latTarget=gyroSmooth*5.6;
+    }
     /* --- lateral: spring toward target (auto lane-keep) --- */
     var prevLat=player.lat;
     player.lat+=(player.latTarget-player.lat)*Math.min(1,dt*4.6);
@@ -5516,7 +5833,8 @@ function step(dt){
       if(!LITE&&game.lap<2&&biplaneMode==='flyover') // smoke trail through the flyover
         dustPuffs.spawn(bPos.x,bPos.y-0.6,bPos.z,0,0.5,0,1.35,0xffffff,-0.15);
     }
-    updateBoeingJet(); // wide-body out shortly after the light rail stops
+    updateBoeingJet(); // lap 1: wide-body out shortly after the light rail stops
+    updateUfo();       // lap 2: UFO saucer, same trigger, right -> left
     // Sailboats + kayaks bobbing and drifting in the bay
     bayBoats.forEach(function(bt){
       bt.g.position.x=bt.baseX+Math.sin(elapsed*0.06+bt.phase)*13; // hold station beside the deck
@@ -5561,9 +5879,9 @@ function step(dt){
     if(!LITE)updateFX(dt);
   }
   /* --- place cars --- */
-  placeCar(player,game.selecting?0:dt,THREE.MathUtils.clamp(-player.latVel*0.028,-0.3,0.3));
+  placeCar(player,(game.paused||game.selecting)?0:dt,THREE.MathUtils.clamp(-player.latVel*0.028,-0.3,0.3));
   player.mesh.rotateZ(THREE.MathUtils.clamp(player.latVel*0.016,-0.09,0.09));
-  setFlames(player.mesh,!game.selecting&&(game.boosting>0||game.padBoost>0),elapsed);
+  setFlames(player.mesh,!game.paused&&!game.selecting&&(game.boosting>0||game.padBoost>0),elapsed);
   otherCars.forEach(function(c){if(c.mesh.visible)placeCar(c,(game.paused||game.selecting)?0:dt,0);});
   /* --- camera: high behind, framed high (closer rear view while choosing).
      Driving look target is 10 m ahead at +2.6 m (was 1.2 m / +0.9 m), tilting
@@ -5586,7 +5904,7 @@ function step(dt){
   if(!camInit){camPos.copy(wantPos);camInit=true;}
   camPos.lerp(wantPos,Math.min(1,dt*(sel?3.4:7)));
   camera.position.copy(camPos);
-  if(!REDUCED&&(game.shake>0||game.boosting>0||game.padBoost>0)){
+  if(!REDUCED&&!game.paused&&(game.shake>0||game.boosting>0||game.padBoost>0)){
     var sh=game.shake*0.16+((game.boosting>0||game.padBoost>0)?0.035:0);
     camera.position.x+=(Math.random()-0.5)*sh;
     camera.position.y+=(Math.random()-0.5)*sh;
@@ -5609,31 +5927,58 @@ function step(dt){
   glState.frames++;glState.lastFrameAt=performance.now();
   if(glState.frames===1)glState.firstFrameAt=glState.lastFrameAt;
 }
+/* Bump box grows with the 10%-oversize hero (traffic is unchanged,
+   so the combined half-extents grow ~5%): 4.7->4.95 m, 1.85->1.94 m.
+   The same box defines "fully cleared": a friendly pass counts only
+   once the other car is more than BUMP_DS behind you — your rear
+   bumper past its front bumper — with no contact anywhere in the
+   alongside window. (It used to count the moment your centres drew
+   level, so steering sideways into a car you had just drawn level
+   with still paid out a friendly pass right before the bump.) */
+var BUMP_DS=4.95,BUMP_DLAT=1.94;
 function collide(other){
   var ds=dsWrap(other.s,player.s); // >0 = other ahead
   var dLat=other.lat-player.lat;
-  // Friendly-pass detection as we go by
-  if(other.prevDs>0&&ds<=0&&player.speed>other.speed){
-    game.overtakes++;
-    game.boost=Math.min(100,game.boost+20); // every friendly pass: +20% boost
-    if(Math.abs(dLat)>1.75&&Math.abs(dLat)<3.6){
-      popup('👋 NICE PASS +20% BOOST','#8fecff');beep(990,0.14,'sine',0.15,1480);
-    }else if(other.name){popup('👋 HI, '+other.name+'! +20% BOOST','#ffd23f');beep(784,0.18,'triangle',0.17,1175);}
-    else popup('👋 FRIENDLY PASS +20% BOOST','#ffffff');
+  var contact=Math.abs(ds)<BUMP_DS&&Math.abs(dLat)<BUMP_DLAT;
+  if(ds>BUMP_DS){
+    // Fully ahead of you: a fresh encounter, pass not yet earned.
+    other.passPending=true;other.passTainted=false;other.passMinLat=1e9;
+  }else if(ds<-BUMP_DS){
+    // Fully cleared. Pay out only if the whole pass was clean.
+    if(other.passPending&&!other.passTainted&&!contact&&!game.over){
+      game.overtakes++;
+      game.boost=Math.min(100,game.boost+20); // every friendly pass: +20% boost
+      updateHUD();
+      if(other.passMinLat>=BUMP_DLAT&&other.passMinLat<3.6){
+        popup('👋 NICE PASS +20% BOOST','#8fecff');beep(990,0.14,'sine',0.15,1480);
+      }else if(other.name){popup('👋 HI, '+other.name+'! +20% BOOST','#ffd23f');beep(784,0.18,'triangle',0.17,1175);}
+      else popup('👋 FRIENDLY PASS +20% BOOST','#ffffff');
+    }
+    other.passPending=false;other.passTainted=false;other.passMinLat=1e9;
+  }else if(other.passPending){
+    // Alongside window: remember how close the pass was (for the
+    // NICE PASS callout) — the verdict waits until you fully clear.
+    other.passMinLat=Math.min(other.passMinLat,Math.abs(dLat));
   }
   other.prevDs=ds;
-  // Other cars make room, so contact only happens if you steer into one.
-  // Keep it gentle: a soft nudge apart, the other car moves away, and
-  // you never lose boost meter.
-  // Bump box grows with the 10%-oversize hero (traffic is unchanged,
-  // so the combined half-extents grow ~5%): 4.7->4.95 m, 1.85->1.94 m.
-  if(Math.abs(ds)<4.95&&Math.abs(dLat)<1.94&&game.bumpCd<=0&&!game.over){
-    game.bumpCd=0.9;game.shake=0.35;
-    player.speed=Math.min(player.speed,other.speed+1.5);
-    player.latTarget=Math.max(-5.6,Math.min(5.6,player.lat+(dLat>0?-1.8:1.8)));
-    other.latTarget=chooseYieldLane(other);
-    popup('🙂 OOPS!','#ffd9a3');beep(170,0.18,'sine',0.12,95);
-    dustBurst(player.mesh.position.x,player.mesh.position.y+0.5,player.mesh.position.z,12,0xb8a888);
+  // Other cars make room, so contact only happens if you steer into
+  // one. Any touch spoils the pass, even in the bump cooldown and
+  // even after drawing level — steering sideways into a car is an
+  // OOPS, never a friendly pass. The bump itself stays gentle (a
+  // soft nudge apart, the other car moves away) but now costs half
+  // your boost meter, to discourage bumping on purpose.
+  if(contact){
+    other.passTainted=true;
+    if(game.bumpCd<=0&&!game.over){
+      game.bumpCd=0.9;game.shake=0.35;
+      game.boost*=0.5; // OOPS penalty: lose half the boost meter
+      updateHUD();
+      player.speed=Math.min(player.speed,other.speed+1.5);
+      player.latTarget=Math.max(-5.6,Math.min(5.6,player.lat+(dLat>0?-1.8:1.8)));
+      other.latTarget=chooseYieldLane(other);
+      popup('🙂 OOPS! -50% BOOST','#ffd9a3');beep(170,0.18,'sine',0.12,95);
+      dustBurst(player.mesh.position.x,player.mesh.position.y+0.5,player.mesh.position.z,12,0xb8a888);
+    }
   }
 }
 /* Whole-course test: simulated drive + geometry checks. Car must stay
@@ -5704,7 +6049,7 @@ function runTrackTest(){
     ' m ahead at Eastside, doors open · full-boost stop gap '+
     Math.round(monoSimBoost.stopGap)+' m');
   check('Overhead signs fade to 40% opacity when close',
-    overheadBanners.length>=11&&overheadBanners.every(function(bn){
+    overheadBanners.length>=10&&overheadBanners.every(function(bn){
       return bn.mesh.material.transparent&&bn.pos.y>5;})&&
     Math.abs(overheadOpacity(10,1)-0.4)<1e-9&&
     Math.abs(overheadOpacity(0,1)-0.4)<1e-9&&
@@ -5716,7 +6061,7 @@ function runTrackTest(){
     overheadOpacity(30,1)<overheadOpacity(40,1)&&
     overheadOpacity(40,1)<overheadOpacity(50,1),
     overheadBanners.length+' overhead signs (route arches, bridge '+
-    'truss, Alaskan Way gantry, tunnel portals) stay solid until '+
+    'truss, tunnel portals; no Alaskan Way gantry) stay solid until '+
     '50 m, then ease gradually to 40% opacity by 10 m from the '+
     'camera — arch board pairs combine to 40% — so none blocks '+
     'the view');
@@ -5813,6 +6158,40 @@ function runTrackTest(){
     (JET_ALT+JET_CLIMB)+' m, 20% faster than the old level crossing, '+
     Math.round(jetMid.ahead)+' m ahead on lap 1, belly rising clear '+
     'above every rooftop silhouette so it never visually crosses a building');
+  var ufoMaxLatDev=0,ufoMaxAltDev=0;
+  for(var ur=0;ur<=UFO_LEN;ur+=10){
+    var uf=ufoFlyover(ur);
+    ufoMaxLatDev=Math.max(ufoMaxLatDev,Math.abs(uf.lat-
+      (UFO_LAT0+(UFO_LAT1-UFO_LAT0)*ur/UFO_LEN)));
+    ufoMaxAltDev=Math.max(ufoMaxAltDev,Math.abs(uf.alt-
+      (UFO_ALT-UFO_DROP*ur/UFO_LEN)));
+  }
+  var savedLapForUfo=game.lap,savedSForUfo=player.s;
+  var ufoNightVisible=false,ufoDayHidden=false;
+  try{
+    player.s=(JET_S0+120)%TRACK_LEN;
+    game.lap=2;updateUfo();ufoNightVisible=!!(ufoSaucer&&ufoSaucer.visible);
+    game.lap=1;updateUfo();ufoDayHidden=!!(ufoSaucer&&!ufoSaucer.visible);
+  }finally{
+    game.lap=savedLapForUfo;player.s=savedSForUfo;updateUfo();
+  }
+  check('Night lap UFO replaces the Boeing, right to left, erratic',
+    !!ufoSaucer&&!!window.__bubuUfo&&window.__bubuUfo.prewarmed&&
+    window.__bubuUfo.meshes>=20&&
+    window.__bubuUfo.triggerS===Math.round(JET_S0)&& // same trigger point
+    window.__bubuUfo.direction==='right-to-left'&&
+    ufoFlyover(-45).lat>250&&ufoFlyover(UFO_SHOW_END).lat<-250&&
+    ufoFlyover(0).lat>200&&ufoFlyover(UFO_LEN).lat<-100&&
+    ufoMaxLatDev>12&&ufoMaxAltDev>8&& // darting wobble, not a straight line
+    ufoNightVisible&&ufoDayHidden,
+    'glowing saucer ('+(window.__bubuUfo?window.__bubuUfo.meshes:0)+
+    ' parts, GPU pre-warmed) takes the Boeing slot on the night lap '+
+    'at the same trigger, entering off-screen right (lat '+
+    Math.round(ufoFlyover(-45).lat)+') and leaving off-screen left (lat '+
+    Math.round(ufoFlyover(UFO_SHOW_END).lat)+'), wobbling ±'+
+    Math.round(ufoMaxLatDev)+' m sideways and ±'+Math.round(ufoMaxAltDev)+
+    ' m in altitude with a rocking tilt, counter-rotating rim lights '+
+    'and a pulsing beam; hidden on lap 1, where the 787 flies instead');
   var sc=window.__bubuSeattleCenter||{};
   var needleFr=frameAt(sNear(SC_NEEDLE[0],SC_NEEDLE[1]),makeFrame());
   var needleLat=(SC_NEEDLE[0]-needleFr.pos.x)*needleFr.right.x+
@@ -5899,10 +6278,12 @@ function runTrackTest(){
     lap2BoatTypes.indexOf('glow paddleboards')>=0&&
     lap2Boats.every(function(b){return !b.g.visible;})&&
     bayBoats.every(function(b){return b.g.visible;})&&
-    !!floatplane&&!!helicopter&&!!blimp&&
-    !floatplane.visible&&!helicopter.visible&&!blimp.visible,
+    !!floatplane&&!!helicopter&&!!blimp&&!!ufoSaucer&&
+    !floatplane.visible&&!helicopter.visible&&!blimp.visible&&
+    !ufoSaucer.visible,
     'lap 2 fleet: '+lap2BoatTypes+' · floatplane flyover right-to-left, '+
-    'helicopter searchlight, lit blimp (lap 1 keeps sailboats/kayaks/biplane)');
+    'helicopter searchlight, lit blimp, UFO saucer at the Boeing '+
+    'trigger (lap 1 keeps sailboats/kayaks/biplane/787)');
   var monoRev=simulateMonoReverse(30.5);
   check('Lap 2 light rail runs the other direction',
     monoRev.met&&monoRev.stopBehind>0,
@@ -6027,6 +6408,59 @@ function runTrackTest(){
   check('Cars make room when you come up behind',yieldOk,'yields out of your lane');
   check('Cars never yield into your path',awayOk,'you steer right, it moves left');
   check('Cars alongside hold their lane',holdOk,'no drifting into you');
+  // Friendly pass pays only once fully clear; steering sideways
+  // into a car after drawing level is an OOPS (half the boost
+  // meter), never a pass. Simulated through the real collide().
+  var savedBoost=game.boost,savedOvertakes=game.overtakes,
+      savedBumpCd=game.bumpCd,savedShake=game.shake,
+      savedPlayerSpeed=player.speed,
+      savedPass={pending:testCar.passPending,tainted:testCar.passTainted,
+        minLat:testCar.passMinLat};
+  var cleanPassOk=false,sideBumpOk=false;
+  try{
+    otherCars.forEach(function(c,i){
+      c.s=(player.s+600+i*40)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=c.lat;});
+    player.lat=0;player.latTarget=0;player.speed=30.5;
+    testCar.speed=20;testCar.lat=4.4;testCar.latTarget=4.4;
+    game.boost=50;game.overtakes=0;game.bumpCd=0;
+    testCar.s=(player.s+8)%TRACK_LEN;collide(testCar);   // ahead: armed
+    testCar.s=(player.s+2)%TRACK_LEN;collide(testCar);   // alongside
+    testCar.s=(player.s-2)%TRACK_LEN;collide(testCar);   // level passed,
+    var notYetPaid=game.overtakes===0&&game.boost===50;  // not yet clear
+    testCar.s=(player.s-6)%TRACK_LEN;collide(testCar);   // fully clear
+    cleanPassOk=notYetPaid&&game.overtakes===1&&game.boost===70;
+    // Now draw level clear of the car, then steer sideways into it.
+    player.lat=0;player.latTarget=0;player.speed=30.5;
+    testCar.lat=2.6;testCar.latTarget=2.6;testCar.speed=20;
+    game.boost=80;game.overtakes=0;game.bumpCd=0;
+    testCar.s=(player.s+8)%TRACK_LEN;collide(testCar);   // ahead: armed
+    testCar.s=player.s;collide(testCar);                 // level, no touch
+    var levelNoPay=game.overtakes===0&&game.boost===80;
+    player.lat=1.2;                                      // steer into it
+    testCar.s=(player.s-2)%TRACK_LEN;collide(testCar);   // contact: OOPS
+    var bumpPaidHalf=game.boost===40&&game.overtakes===0;
+    player.lat=0;
+    testCar.s=(player.s-6)%TRACK_LEN;collide(testCar);   // clears, spoiled
+    sideBumpOk=levelNoPay&&bumpPaidHalf&&game.overtakes===0&&game.boost===40;
+  }finally{
+    otherCars.forEach(function(c,i){c.s=savedCars[i].s;c.lat=savedCars[i].lat;
+      c.latTarget=savedCars[i].latTarget;c.speed=savedCars[i].speed;
+      c.prevDs=savedCars[i].prevDs;});
+    testCar.passPending=savedPass.pending;
+    testCar.passTainted=savedPass.tainted;
+    testCar.passMinLat=savedPass.minLat;
+    player.lat=savedLat;player.latTarget=savedLatTarget;
+    player.speed=savedPlayerSpeed;
+    game.boost=savedBoost;game.overtakes=savedOvertakes;
+    game.bumpCd=savedBumpCd;game.shake=savedShake;
+    updateHUD();
+  }
+  check('Friendly pass only when fully clear; bump costs half boost',
+    cleanPassOk&&sideBumpOk,
+    'clean pass pays +20% only after the other car is fully behind '+
+    'you (nothing at centre-crossing) · drawing level then steering '+
+    'sideways into the car is an OOPS: boost halved (80% -> 40%), '+
+    'no friendly pass even after clearing it');
   // Car selection: exactly the three reference cars, each detailed at the rear.
   var defTypes=CAR_DEFS.map(function(d){return d.type;}).join(',');
   check('3 selectable cars: NSX / P1 / Aventador',defTypes==='nsx,p1,aventador',defTypes);
@@ -6125,15 +6559,41 @@ function runTrackTest(){
     'so the car cannot be changed mid-drive without resetting');
   var testInfoEl=document.getElementById('testInfo'),
       infoCloseEl=document.getElementById('infoClose');
+  var settingsEl=document.getElementById('settingsOverlay'),
+      menuBarEl=document.getElementById('menuBar');
   check('Test info in the Info page, after how to play',
     !document.getElementById('testBtn')&&
     !document.getElementById('testOverlay')&&
     !!testInfoEl&&!!document.getElementById('testResults')&&
     document.getElementById('infoOverlay').contains(testInfoEl)&&
     !!(infoCloseEl.compareDocumentPosition(testInfoEl)&
-       Node.DOCUMENT_POSITION_FOLLOWING),
-    '☰ menu is Restart / Sound / Info only · track-test results sit '+
-    'in the ⓘ Info page below the how-to-play text');
+       Node.DOCUMENT_POSITION_FOLLOWING)&&
+    !!document.getElementById('settingsBtn')&&!!settingsEl&&
+    settingsEl.contains(document.getElementById('soundBtn'))&&
+    settingsEl.contains(document.getElementById('gyroBtn'))&&
+    document.getElementById('settingsClose').textContent.trim()==='×'&&
+    !settingsEl.querySelector('.settingNote')&&
+    !!document.getElementById('pausedTag')&&
+    window.__bubuSettings.isPaused()===game.paused&&
+    !menuBarEl.contains(document.getElementById('soundBtn'))&&
+    !!window.__bubuSettings&&
+    window.__bubuSettings.normFor(3)===0&&
+    window.__bubuSettings.normFor(-3)===0&&
+    window.__bubuSettings.normFor(28)===1&&
+    window.__bubuSettings.normFor(-28)===-1&&
+    window.__bubuSettings.normFor(10)>0&&
+    window.__bubuSettings.normFor(10)<0.35&&
+    document.getElementById('soundBtn').getAttribute('aria-pressed')===
+      String(audio.on)&&
+    document.getElementById('gyroBtn').getAttribute('aria-pressed')===
+      String(settings.gyro),
+    '☰ menu is Restart / ⚙ Settings / Info · compact settings card '+
+    '(× top-right to close, name + toggle rows, no explanations, '+
+    'opening it pauses the drive until closed) '+
+    'with sound and experimental gyro steering (default off, 4° '+
+    'dead zone, full lock at 28° tilt, smoothed so it is not '+
+    'twitchy) · track-test results sit in the ⓘ Info page '+
+    'below the how-to-play text');
   // Camera frames the car low in shot (angle between view dir and car),
   // tilted up so the hero view holds the full car AND the full Space
   // Needle: at the start (s=134) the Needle tip (126 m) must sit inside

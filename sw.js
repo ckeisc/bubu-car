@@ -22,8 +22,15 @@
    baby pink) — all normalized to 5.2 m and scaled 1.1x; portrait
    car-select layout fixed; procedurally grown trees (12 seeded variants,
    no cones); Boeing 787 appears shortly after the light rail stops at
-   Eastside station; Reset goes back to car selection. */
-var CACHE = "bubu-car-v6";
+   Eastside station; Reset goes back to car selection. v7: Alaskan Way
+   overhead gantry removed; bumping another car costs half the boost
+   meter ("OOPS! -50% BOOST"); friendly passes only pay out on a fully
+   clean clear with no contact; night lap: glowing UFO saucer replaces
+   the Boeing 787 at the same trigger, darting erratically right-to-left
+   (787 still flies on lap 1); gear Settings menu (Sound moved in,
+   experimental gyro steering, default off); Settings is a compact card
+   with a simple x close and also pauses the game. */
+var CACHE = "bubu-car-v7";
 var SHELL = [
   "./",
   "./index.html",
