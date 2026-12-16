@@ -42,8 +42,26 @@
    with a bigger turtle icon, no bounding circle, no gameplay tooltip,
    clean pass on its right pays double boost +40%; game pauses the
    moment the hamburger menu opens; Info page testing results and
-   credits in two expandable accordions, both closed by default. */
-var CACHE = "bubu-car-v9";
+   credits in two expandable accordions, both closed by default. v10:
+   Din Tai Fung restored as a tall narrow vertical blade sign on the
+   Bellevue Square frontage (3.4x10.8 m, red 鼎泰豐 stacked with
+   DIN / TAI / FUNG underneath); Boeing 787 pulled 30% closer so it
+   reads 30% bigger, belly still >=55 m above every building, UFO
+   corridor unchanged; portrait-visibility fix — Bellevue Square and
+   the Din Tai Fung blade were never visible in portrait, so the whole
+   Bellevue front row was pulled 15 m in, the blade moved to the
+   downstream end of the frontage and enlarged, and the Seattle Center
+   monorail beam/train/station and Rainier Square spire were moved in
+   too; gyro steering now measures physical screen roll so the 4 deg
+   dead zone and 28 deg full-lock sway are identical in portrait and
+   landscape; light-rail guideway rebuilt as 4 m pitch-aligned
+   segments (was 10 m level segments stepping ~0.4 m per joint, now
+   <0.05 m); portrait test mode ?portrait letterboxes an exact
+   390x717 frame (?portrait=390x844, ?portrait&bellevue parks on the
+   Bellevue approach); disabled-car warning removed entirely and
+   traffic cones now taper wholly inside the disabled vehicle's own
+   right lane. */
+var CACHE = "bubu-car-v10";
 var SHELL = [
   "./",
   "./index.html",

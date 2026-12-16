@@ -168,6 +168,39 @@
   #loadingStatus{font-size:16px;font-weight:700;font-style:italic;opacity:.92;min-height:20px;text-align:center;padding:0 16px}
   #err{position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#7a1410;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;display:none;white-space:pre-wrap}
   @media (max-width:560px){.val{font-size:18px}#hud{gap:13px}#menuWrap{gap:4px;right:10px}#menuBar{padding:3px 5px;gap:0}#menuBar button{padding:7px 5px;font-size:13px}#menuBtn{width:48px;height:48px}}
+  /* Portrait test mode (?portrait, ?portrait=430x932, #portrait):
+     an exact phone-portrait viewport — 390x717 CSS px by default,
+     the in-app iPhone frame from the reference screenshot
+     (390x844 full-screen via ?portrait=390x844) — letterboxed and scaled to fit inside a
+     desktop/internal browser, so portrait framing can be checked
+     and screenshotted there exactly as on the phone. The frame's
+     transform makes it the containing block for every fixed UI
+     layer, the canvas renders at the frame size, and the rules
+     below replay the phone media queries / vw sizing that a wide
+     desktop window would not trigger. Normal play never sees it. */
+  body.portraitTest{background:#050d16}
+  #portraitFrame{position:fixed;left:50%;top:50%;width:var(--ptw,390px);height:var(--pth,717px);
+    transform:translate(-50%,-50%) scale(var(--pt-scale,1));transform-origin:center;
+    overflow:hidden;background:#0b2233;box-shadow:0 0 0 2px rgba(255,255,255,.4),0 18px 60px rgba(0,0,0,.65)}
+  body.portraitTest .val{font-size:18px}
+  body.portraitTest #hud{gap:13px}
+  body.portraitTest #menuWrap{gap:4px;right:10px}
+  body.portraitTest #menuBar{padding:3px 5px;gap:0}
+  body.portraitTest #menuBar button{padding:7px 5px;font-size:13px}
+  body.portraitTest #menuBtn{width:48px;height:48px}
+  body.portraitTest #boostWrap{width:min(calc(var(--ptw)*.46),340px)}
+  body.portraitTest #popup{font-size:clamp(19.5px,calc(var(--ptw)*.045),33px)}
+  body.portraitTest .card{max-height:calc(var(--pth) - 40px)}
+  body.portraitTest #loadingBarWrap{width:min(calc(var(--ptw)*.72),340px)}
+  body.portraitTest #selectOverlay{background:linear-gradient(180deg,rgba(4,18,30,.45),transparent 26%,transparent 58%,rgba(4,18,30,.82) 88%)}
+  body.portraitTest #selectName{position:absolute;left:16px;right:16px;
+    top:calc(env(safe-area-inset-top,0px) + 82px);
+    font-size:clamp(24px,calc(var(--ptw)*.072),40px);white-space:nowrap}
+  body.portraitTest #carChoices{align-items:flex-start;margin-top:0;min-height:58px}
+  body.portraitTest .carChoice{font-size:min(calc(var(--ptw)*.041),19px);padding:10px 2px}
+  body.portraitTest .carChoice.sel{font-size:min(calc(var(--ptw)*.046),22px)}
+  body.portraitTest .carChoice[data-car="2"]{flex:1.35}
+  body.portraitTest #driveBtn{margin-top:10px}
 </style>
 </head>
 <body>
@@ -297,6 +330,83 @@ var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').ma
 yield 'Starting engine…';
 /* ================= Renderer / scene ================= */
 var TEST_MODE=/[?&]test\b/.test(location.search)||location.hash.indexOf('test')>=0;
+/* Portrait test mode: ?portrait / #portrait (optionally
+   ?portrait=430x932) recreates an exact phone-portrait viewport
+   inside a desktop/internal browser — a 390x717 CSS px frame
+   (the in-app iPhone viewport; ?portrait=390x844 for
+   full-screen) letterboxed and scaled to fit, with the canvas,
+   camera aspect, HUD and input all working in frame pixels, so
+   portrait framing is checkable and screenshot-able off-phone.
+   window.__bubuPortraitTest.enable(w,h) turns it on after load;
+   .disable() restores the real window. VIEW_W/VIEW_H are the
+   viewport every size consumer below must use instead of
+   innerWidth/innerHeight. */
+var VIEW_W=innerWidth,VIEW_H=innerHeight,portraitFrame=null;
+function portraitTestLayout(){
+  if(!portraitFrame)return;
+  var scale=Math.min(innerWidth/VIEW_W,innerHeight/VIEW_H);
+  portraitFrame.style.setProperty('--pt-scale',scale);
+  window.__bubuPortraitTest.scale=scale;
+}
+function applyViewSize(){
+  if(typeof renderer!=='undefined'&&renderer)renderer.setSize(VIEW_W,VIEW_H);
+  if(typeof camera!=='undefined'&&camera){
+    camera.aspect=VIEW_W/VIEW_H;camera.updateProjectionMatrix();}
+  if(typeof composer!=='undefined'&&composer)composer.setSize(VIEW_W,VIEW_H);
+}
+function enablePortraitTest(w,h){
+  w=Math.max(200,Math.round(w||390));h=Math.max(320,Math.round(h||717));
+  if(!portraitFrame){
+    portraitFrame=document.createElement('div');portraitFrame.id='portraitFrame';
+    while(document.body.firstChild)portraitFrame.appendChild(document.body.firstChild);
+    document.body.appendChild(portraitFrame);
+  }
+  document.body.classList.add('portraitTest');
+  portraitFrame.style.setProperty('--ptw',w+'px');
+  portraitFrame.style.setProperty('--pth',h+'px');
+  VIEW_W=w;VIEW_H=h;
+  window.__bubuPortraitTest.active=true;
+  window.__bubuPortraitTest.w=w;window.__bubuPortraitTest.h=h;
+  window.__bubuPortraitTest.aspect=w/h;
+  portraitTestLayout();applyViewSize();
+  return window.__bubuPortraitTest;
+}
+function disablePortraitTest(){
+  if(portraitFrame){
+    while(portraitFrame.firstChild)
+      document.body.insertBefore(portraitFrame.firstChild,portraitFrame);
+    portraitFrame.remove();portraitFrame=null;
+  }
+  document.body.classList.remove('portraitTest');
+  VIEW_W=innerWidth;VIEW_H=innerHeight;
+  window.__bubuPortraitTest.active=false;
+  window.__bubuPortraitTest.w=VIEW_W;window.__bubuPortraitTest.h=VIEW_H;
+  window.__bubuPortraitTest.aspect=VIEW_W/VIEW_H;
+  window.__bubuPortraitTest.scale=1;
+  applyViewSize();
+  return window.__bubuPortraitTest;
+}
+window.__bubuPortraitTest={active:false,w:VIEW_W,h:VIEW_H,
+  aspect:VIEW_W/VIEW_H,scale:1,
+  enable:enablePortraitTest,disable:disablePortraitTest,
+  frameRect:function(){return portraitFrame?
+    portraitFrame.getBoundingClientRect():null;}};
+/* Pointer position in viewport (frame) pixels: identity in normal
+   play, un-scales/un-offsets inside the portrait test frame. */
+function viewPoint(e){
+  if(!portraitFrame)return{x:e.clientX,y:e.clientY};
+  var r=portraitFrame.getBoundingClientRect(),s=window.__bubuPortraitTest.scale||1;
+  return{x:(e.clientX-r.left)/s,y:(e.clientY-r.top)/s};
+}
+function viewToClient(x,y){ // inverse, for synthetic test taps
+  if(!portraitFrame)return{x:x,y:y};
+  var r=portraitFrame.getBoundingClientRect(),s=window.__bubuPortraitTest.scale||1;
+  return{x:r.left+x*s,y:r.top+y*s};
+}
+var portraitMatch=/(?:[?&#]portrait)(?:=(\d+)x(\d+))?/.exec(location.search+location.hash);
+if(portraitMatch)enablePortraitTest(
+  portraitMatch[1]?+portraitMatch[1]:390,
+  portraitMatch[2]?+portraitMatch[2]:717);
 var SOFTWARE_GL=false;
 try{
   var probeCanvas=document.createElement('canvas');
@@ -350,9 +460,9 @@ function reloadNextTier(why){
   setTimeout(function(){location.reload();},400);
 }
 var renderer=new THREE.WebGLRenderer({antialias:!LITE,powerPreference:'high-performance'});
-renderer.setPixelRatio(LITE?Math.min(1,700/Math.max(1,innerWidth))
+renderer.setPixelRatio(LITE?Math.min(1,700/Math.max(1,VIEW_W))
   :SAFE_MODE?1:Math.min(window.devicePixelRatio||1,PHONE?1.2:1.35));
-renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(VIEW_W,VIEW_H);
 renderer.shadowMap.enabled=!LITE&&!SAFE_MODE;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 /* Context-loss recovery: three.js preventDefaults the loss event
@@ -407,7 +517,7 @@ document.getElementById('game').appendChild(renderer.domElement);
 if(LITE)document.body.classList.add('lite');
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xb4d6ea,220,FOG_FAR);
-var camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,LITE?2000:2700);
+var camera=new THREE.PerspectiveCamera(68,VIEW_W/VIEW_H,0.1,LITE?2000:2700);
 
 // Sky dome: golden-hour gradient
 var sky=new THREE.Mesh(new THREE.SphereGeometry(1900,24,14),new THREE.ShaderMaterial({
@@ -445,9 +555,9 @@ try{
   if(!LITE&&!PHONE&&!SAFE_MODE&&THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.RenderPass){
     composer=new THREE.EffectComposer(renderer);
     composer.setPixelRatio(1);
-    composer.setSize(innerWidth,innerHeight);
+    composer.setSize(VIEW_W,VIEW_H);
     composer.addPass(new THREE.RenderPass(scene,camera));
-    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/3,innerHeight/3),0.2,0.45,1.0);
+    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(VIEW_W/3,VIEW_H/3),0.2,0.45,1.0);
     composer.addPass(bloomPass);
     if(THREE.OutputPass)composer.addPass(new THREE.OutputPass());
   }
@@ -877,7 +987,7 @@ function clearOfTrack(x,z,bw,bd,fr){
    Arena, each fronting the sidewalk so they read clearly as you pass.
    Only the monorail beam and its station stay set back to the east. */
 var SC_NEEDLE=[-18,-252],SC_MOPOP=[-18,-216],SC_FOUNTAIN=[-34,-168],
-    SC_ARENA=[-22,-296],SC_MONO=[60,-230];
+    SC_ARENA=[-22,-296],SC_MONO=[28,-230];
 function inSeattleCenter(x,z){var dx=(x-14)/96,dz=(z+240)/116;return dx*dx+dz*dz<1;}
 function inNeedleView(x,z){return x>-64&&x<4&&z>-365&&z<90;} // open approach + passing corridor
 /* Bellevue Collection district (east shore): generic office boxes are
@@ -911,6 +1021,7 @@ var cityBuildingSpots=[];
       var h=downtown?rr(34,96):rr(11,34);
       if(Math.hypot(x-SC_NEEDLE[0],z-SC_NEEDLE[1])<155)h=Math.min(h,24); // low neighbours: Needle dominates
       if(Math.hypot(x-42,z-95)<26)h=rr(14,26); // keep Columbia Center dominant
+      if(Math.hypot(x-85,z+30)<26)return; // Rainier Square spire lot stays clear
       if(!clearOfTrack(x,z,bw,bd,fr))return; // no corner in the road corridor
       var ry=Math.atan2(fr.tan.x,fr.tan.z)+(side>0?0:Math.PI);
       building(x,z,bw,bd,h,ry);
@@ -925,8 +1036,8 @@ var cityBuildingSpots=[];
   // Interior infill blocks (seen across the loop)
   for(var i=0;i<46;i++){
     var x=rr(-35,55),z=rr(-220,175);
-    if(inSeattleCenter(x,z)||inNeedleView(x,z)||Math.hypot(x-42,z-95)<24)continue;
-    if(Math.abs(x-60)<22&&z>-190&&z<100)continue; // downtown monorail beam
+    if(inSeattleCenter(x,z)||inNeedleView(x,z)||Math.hypot(x-42,z-95)<24||Math.hypot(x-85,z+30)<24)continue;
+    if(Math.abs(x-28)<22&&z>-190&&z<100)continue; // downtown monorail beam
     var dTrack=1e9;
     for(var j=0;j<SAMPLES;j+=4){
       var dx=pts[j].x-x,dz=pts[j].z-z,d=dx*dx+dz*dz;
@@ -1251,6 +1362,7 @@ function makeTree(kind,i,x,y,z,scale,rotY){
 /* Trees + street lamps */
 (function greenery(){
   var spots=[],fr=makeFrame(),trollS=sNear(-46,-405);
+  var bellevueTreeS0=sNear(993,-300)-110,bellevueTreeS1=sNear(960,-205)+80;
   for(var s=4;s<TRACK_LEN;s+=13){
     if(inSeg(s,BRIDGE_S0,BRIDGE_S1)||inSeg(s,TUNNEL_S0,TUNNEL_S1))continue;
     frameAt(s,fr);
@@ -1258,6 +1370,7 @@ function makeTree(kind,i,x,y,z,scale,rotY){
       if(rnd()<0.22)return;
       if(side<0&&Math.abs(s-trollS)<48)return; // keep the Fremont Troll (left) in clear view
       if(side>0&&fr.pos.x<-55&&fr.pos.z<-145&&fr.pos.z>-340)return; // Seattle Center facades unobstructed
+      if(side>0&&s>bellevueTreeS0&&s<bellevueTreeS1)return; // Bellevue Square / Lincoln facades + Din Tai Fung blade unobstructed
       var off=side*(ROAD_HALF+2.7);
       var tx=fr.pos.x+fr.right.x*off,tz=fr.pos.z+fr.right.z*off;
       if(tx<-86||(tz<-348&&tx>=215&&tx<605)) return; // no trees in the bay; slope + far shore keep theirs
@@ -1429,7 +1542,7 @@ var needleTop;
   path(-20,-274,4.5,44,0.09);             // Needle -> Climate Pledge Arena
   // Low campus trees in the gaps between the roadside attractions
   // and along the east lawn, clear of every facade
-  [[-48,-140],[28,-168],[-48,-184],[24,-214],[28,-190],[-46,-240],
+  [[-48,-140],[19,-168],[-48,-184],[20,-214],[19,-190],[-46,-240],
    [16,-252],[24,-262],[-46,-270],[14,-296],[-44,-326],[20,-330]].forEach(function(pt,i){
     scene.add(makeTree(i%2?'conifer':'broadleaf',i+40,pt[0],-0.1,pt[1],
       i%2?0.92:1.08,i*1.7));
@@ -1541,9 +1654,9 @@ var wheel;
   var smith=building(48,188,17,17,62,0,buildingTex('#cfc4ae','#3a4148',0.2));
   var pyr=new THREE.Mesh(new THREE.ConeGeometry(12.5,17,4),mat(0x8fa8a0,0.7));
   pyr.position.set(48,62+8.5,188);pyr.rotation.y=Math.PI/4;pyr.castShadow=true;scene.add(pyr);
-  var spire=building(98,-88,20,20,92,0.4,buildingTex('#7d94a6','#20303e',0.3));
+  var spire=building(85,-30,20,20,92,0.4,buildingTex('#7d94a6','#20303e',0.3)); // in the downtown cluster: at (98,-88) it never entered the portrait frame
   var tip=new THREE.Mesh(new THREE.ConeGeometry(9,22,4),mat(0x5d7d94,0.5,0.4));
-  tip.position.set(98,92+11,-88);tip.rotation.y=Math.PI/4+0.4;scene.add(tip);
+  tip.position.set(85,92+11,-30);tip.rotation.y=Math.PI/4+0.4;scene.add(tip);
   building(16,18,22,22,82,0,buildingTex('#4d6274','#a8c8dc',0.36)); // glass tower
 })();
 
@@ -1562,21 +1675,24 @@ var wheel;
 })();
 
 yield 'Stringing the monorail…';
-/* Monorail: beam + moving train along downtown */
+/* Monorail: beam + moving train along downtown. The beam runs
+   at x=28, just east of the Seattle Center campus: at its old
+   x=60 (131 m right of Alaskan Way) the beam, station and train
+   never entered the portrait frame at all. */
 var monorail;
 (function mono(){
   var beamMat=mat(0xc9ced2,0.6,0.4);
-  var beam=box(1.6,1.1,338,beamMat,60,12.5,-76);scene.add(beam); // downtown -> Seattle Center
-  for(var z=-240;z<=88;z+=26)scene.add(cyl(0.65,0.8,12,beamMat,60,6,z,10));
+  var beam=box(1.6,1.1,338,beamMat,28,12.5,-76);scene.add(beam); // downtown -> Seattle Center
+  for(var z=-240;z<=88;z+=26)scene.add(cyl(0.65,0.8,12,beamMat,28,6,z,10));
   // Seattle Center station: platform + canopy beside MoPOP / the Needle
-  var platform=box(7,0.7,34,mat(0x8f979c,0.9),65,11.2,SC_MONO[1]);
+  var platform=box(7,0.7,34,mat(0x8f979c,0.9),33,11.2,SC_MONO[1]);
   platform.castShadow=true;scene.add(platform);
-  scene.add(box(0.5,0.78,34,mat(0xf2c230,0.8),61.8,11.25,SC_MONO[1])); // yellow edge
-  var canopy=box(8,0.35,34,mat(0xd8382e,0.55),65,16.9,SC_MONO[1]);
+  scene.add(box(0.5,0.78,34,mat(0xf2c230,0.8),29.8,11.25,SC_MONO[1])); // yellow edge
+  var canopy=box(8,0.35,34,mat(0xd8382e,0.55),33,16.9,SC_MONO[1]);
   canopy.castShadow=true;scene.add(canopy);
   [-14,-5,5,14].forEach(function(dz){
-    scene.add(cyl(0.24,0.24,5.6,beamMat,68,14.1,SC_MONO[1]+dz,8));
-    scene.add(cyl(0.45,0.6,11,beamMat,67.5,5.5,SC_MONO[1]+dz,8));
+    scene.add(cyl(0.24,0.24,5.6,beamMat,36,14.1,SC_MONO[1]+dz,8));
+    scene.add(cyl(0.45,0.6,11,beamMat,35.5,5.5,SC_MONO[1]+dz,8));
   });
   monorail=new THREE.Group();
   var bodyM=mat(0xf0f2f4,0.35,0.3);
@@ -1584,7 +1700,7 @@ var monorail;
   var stripe=box(3.5,0.9,17.1,mat(0xd8382e,0.5),0,-0.7,0);monorail.add(stripe);
   var win=box(3.5,1.1,15.5,new THREE.MeshStandardMaterial({color:0x1d3448,roughness:0.15,metalness:0.6}),0,0.75,0);monorail.add(win);
   var nose=box(3.2,2.6,2.4,bodyM,0,-0.2,9.4);nose.rotation.x=0.25;monorail.add(nose);
-  monorail.position.set(60,14.9,-110);scene.add(monorail);
+  monorail.position.set(28,14.9,-110);scene.add(monorail);
 })();
 
 yield 'Building the light rail…';
@@ -1602,7 +1718,9 @@ function placeBellevueMono(s){
     frameAt(s+c.off,monoCarFrame);
     c.g.position.copy(monoCarFrame.pos).addScaledVector(monoCarFrame.right,-15);
     c.g.position.y=monoCarFrame.pos.y+8.2;
+    c.g.rotation.order='YXZ';
     c.g.rotation.y=Math.atan2(monoCarFrame.tan.x,monoCarFrame.tan.z);
+    c.g.rotation.x=-Math.asin(Math.max(-1,Math.min(1,monoCarFrame.tan.y))); // pitch with the grade
   });
 }
 /* Light rail choreography: it departs Bellevue station while you are
@@ -1632,22 +1750,43 @@ function simulateMonoStop(ps){ // same profile the tick drives, for the test
   var fr=makeFrame(),beamMat=mat(0xc9ced2,0.55,0.45),teal=mat(0x1287a8,0.5,0.3);
   // Segmented beam: 15 m left of the road Bellevue -> Eastside, then
   // on past the station, crossing overhead to the right side and
-  // veering away off-screen (see monoOffset). Each segment is aimed
-  // along the beam's own centreline, so the crossing curves smoothly.
-  var bp0=new THREE.Vector3(),bp1=new THREE.Vector3(),monoBeamSegs=0;
-  for(var s=MONO_S0;s<MONO_EXT_END;s+=10){
-    monoPoint(s,bp0);monoPoint(Math.min(s+10,MONO_EXT_END),bp1);
-    var bdx=bp1.x-bp0.x,bdz=bp1.z-bp0.z,blen=Math.hypot(bdx,bdz)+0.7;
-    var byaw=Math.atan2(bdx,bdz),bmx=(bp0.x+bp1.x)/2,bmz=(bp0.z+bp1.z)/2,bmy=(bp0.y+bp1.y)/2;
+  // veering away off-screen (see monoOffset). Each short segment is
+  // aimed along the beam's own centreline in 3D — yaw AND pitch —
+  // so it follows the hillside grade smoothly. (The old 10 m
+  // yaw-only segments stayed level while the centreline climbed,
+  // so the top edge stepped visibly from segment to segment.)
+  // Segments merge into the city chunks, so 4 m segments cost
+  // vertices, not draw calls.
+  var bp0=new THREE.Vector3(),bp1=new THREE.Vector3(),monoBeamSegs=0,
+      monoMaxJointStep=0,monoPrevTop=null;
+  for(var s=MONO_S0;s<MONO_EXT_END;s+=4){
+    monoPoint(s,bp0);monoPoint(Math.min(s+4,MONO_EXT_END),bp1);
+    var bdx=bp1.x-bp0.x,bdy=bp1.y-bp0.y,bdz=bp1.z-bp0.z;
+    var bdist=Math.hypot(bdx,bdy,bdz),blen=bdist+0.35;
+    var byaw=Math.atan2(bdx,bdz),bpitch=-Math.asin(bdy/bdist);
+    var bmx=(bp0.x+bp1.x)/2,bmy=(bp0.y+bp1.y)/2,bmz=(bp0.z+bp1.z)/2;
     var seg=box(1.9,0.95,blen,beamMat,bmx,bmy,bmz);
-    seg.rotation.y=byaw;seg.castShadow=true;scene.add(seg);monoBeamSegs++;
+    seg.rotation.order='YXZ';seg.rotation.y=byaw;seg.rotation.x=bpitch;
+    seg.castShadow=true;scene.add(seg);monoBeamSegs++;
+    // Beam-local up after yaw+pitch, for rail placement and for
+    // measuring the top-surface step at each joint (test below).
+    var bupX=Math.sin(bpitch)*Math.sin(byaw),bupY=Math.cos(bpitch),
+        bupZ=Math.sin(bpitch)*Math.cos(byaw);
+    var topStart=new THREE.Vector3(bp0.x+bupX*0.475,bp0.y+bupY*0.475,bp0.z+bupZ*0.475);
+    if(monoPrevTop)monoMaxJointStep=Math.max(monoMaxJointStep,
+      topStart.distanceTo(monoPrevTop));
+    monoPrevTop=new THREE.Vector3(bp1.x+bupX*0.475,bp1.y+bupY*0.475,bp1.z+bupZ*0.475);
     [-1.02,1.02].forEach(function(ro){ // rails, perpendicular to the beam
       var rail=box(0.18,0.42,blen,teal,
-        bmx+Math.cos(byaw)*ro,bmy+0.57,bmz-Math.sin(byaw)*ro);
-      rail.rotation.y=byaw;scene.add(rail);
+        bmx+Math.cos(byaw)*ro+bupX*0.57,
+        bmy+bupY*0.57,
+        bmz-Math.sin(byaw)*ro+bupZ*0.57);
+      rail.rotation.order='YXZ';rail.rotation.y=byaw;rail.rotation.x=bpitch;
+      scene.add(rail);
     });
   }
   window.__bubuMonoExt={beamSegs:monoBeamSegs,endS:MONO_EXT_END,
+    segLen:4,maxJointStep:monoMaxJointStep,
     stationOffset:monoOffset(MONO_S1-18),rightOffset:monoOffset(MONO_S1+260),
     endOffset:monoOffset(MONO_EXT_END)};
   // Support pillars + crossheads (pillars reach the ground, y=-1.6).
@@ -1901,7 +2040,12 @@ yield 'Building Bellevue…';
    Downtown Park with its wide waterfall, reflecting pond, canal
    promenade and the Piloti gateway sculpture, with backdrop
    towers behind. Local +x faces the road; width runs
-   along local z, the direction of travel. */
+   along local z, the direction of travel. The front row fronts
+   the sidewalk like the downtown blocks (facades ~13-20 m off
+   the centreline): set back at 28 m+ on the outside of the
+   far-shore left turn, the whole district sat outside the
+   narrow portrait frame for the entire pass — it was never
+   visible on a phone in portrait at all. */
 (function bellevueDistrict(){
   var skybridgeCount=0;
   function curtainTex(base,glass,lit){
@@ -2022,7 +2166,7 @@ yield 'Building Bellevue…';
   }
 
   /* --- Bellevue Square: two-level mall, pitched skylight roof --- */
-  var square=complexAt([993,-300],50);
+  var square=complexAt([993,-300],35);
   terrace(square,44,108);
   block(square,44,13,108,0,0.5,0,creamStone);
   square.add(box(45.5,1.3,109.5,mat(0xb39a72,0.85),0,13.9,0));   // parapet
@@ -2033,28 +2177,68 @@ yield 'Building Bellevue…';
   });
   square.add(box(2.2,1,97,mat(0x8a7a5c,0.7,0.3),0,20.6,0));      // ridge
   storefront(square,22.3,100,0,3.6);
-  var canopy=box(8,0.6,30,mat(0x333a40,0.65,0.4),25.5,7.2,2);
+  // Entrance canopy over the sidewalk only: with the district
+  // pulled in to the road, its columns must stay off the carriageway
+  var canopy=box(5,0.6,30,mat(0x333a40,0.65,0.4),24,7.2,2);
   canopy.castShadow=true;square.add(canopy);
   [-11,11].forEach(function(cz){
-    square.add(cyl(0.32,0.38,7.2,finMat,28.8,3.6,2+cz,10));
+    square.add(cyl(0.32,0.38,7.2,finMat,25.8,3.6,2+cz,10));
   });
+  /* Din Tai Fung vertical blade sign — the one named exception to
+     the unsigned-frontage rule, restored as in real Bellevue
+     (Lincoln Square): a tall narrow blade projecting from the
+     facade toward the road, so approaching drivers see its face
+     head-on in the limited frontage space. Large red 鼎泰豐
+     characters stacked vertically, DIN / TAI / FUNG in smaller
+     letters under each character, on a near-black blade.
+     It sits at the downstream end of the Square frontage (toward
+     Lincoln Square, where the real restaurant is): on the outside
+     of the far-shore left turn, the near end of the frontage
+     sweeps out of the narrow portrait frame almost immediately,
+     while the far end stays in frame for seconds — measured in
+     the portrait test viewport (see runTrackTest). */
+  var dtfTex=canvasTex(272,816,function(c){
+    c.fillStyle='#160b0b';c.fillRect(0,0,272,816);
+    c.strokeStyle='#c8102e';c.lineWidth=6;c.strokeRect(10,10,252,796);
+    c.fillStyle='#e8112d';c.textAlign='center';c.textBaseline='middle';
+    [['鼎','D I N'],['泰','T A I'],['豐','F U N G']].forEach(function(row,i){
+      var top=16+i*264;
+      c.font='900 168px "PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+      c.fillText(row[0],136,top+96);
+      c.font='700 49px Arial';
+      c.fillText(row[1],136,top+216);
+    });
+  });
+  var dtfFace=new THREE.MeshStandardMaterial({map:dtfTex,emissive:0xffffff,
+    emissiveMap:dtfTex,emissiveIntensity:0.5,roughness:0.55});
+  var dtf=new THREE.Group();
+  dtf.position.set(23.9,13.4,38); // blade root on the facade, downstream end
+  var dtfCore=box(4,12,0.4,mat(0x2a0d0d,0.7),0,0,0);
+  dtfCore.castShadow=true;dtf.add(dtfCore);
+  [1,-1].forEach(function(side){ // both faces read correctly
+    var face=new THREE.Mesh(new THREE.PlaneGeometry(4,12),dtfFace);
+    face.position.z=side*0.21;
+    if(side<0)face.rotation.y=Math.PI;
+    dtf.add(face);
+  });
+  square.add(dtf);
 
   /* --- Lincoln Square North: Regal IMAX podium + Westin tower --- */
-  var lincolnN=complexAt([960,-205],54);
+  var lincolnN=complexAt([960,-205],35);
   terrace(lincolnN,42,76);
   block(lincolnN,42,15,76,0,0.5,0,beigeStone);
   storefront(lincolnN,21.3,68,0,3.6);
-  tower(lincolnN,30,34,70,-4,15,-15,glassBlue,0x2c3e4c);
+  tower(lincolnN,30,34,70,0,15,-15,glassBlue,0x2c3e4c); // tower forward on its podium, into the portrait frame
 
   /* --- Lincoln Square South: W Bellevue tower --- */
-  var lincolnS=complexAt([895,-130],56);
+  var lincolnS=complexAt([895,-130],35);
   terrace(lincolnS,42,74);
   block(lincolnS,42,15,74,0,0.5,0,creamStone);
   storefront(lincolnS,21.3,66,0,3.6);
-  tower(lincolnS,32,36,82,-5,15,12,glassTeal,0x24404a);
+  tower(lincolnS,32,36,82,0,15,12,glassTeal,0x24404a);
 
   /* --- Bellevue Place: Hyatt Regency + glass atrium --- */
-  var place=complexAt([835,-90],54);
+  var place=complexAt([835,-90],33);
   terrace(place,40,68);
   block(place,40,12,68,0,0.5,0,beigeStone);
   storefront(place,20.3,60,0,3.6);
@@ -2062,11 +2246,11 @@ yield 'Building Bellevue…';
     new THREE.MeshStandardMaterial({color:0xa8d4e8,roughness:0.2,metalness:0.5,
       emissive:0xffca7a,emissiveIntensity:0.35,flatShading:true}));
   atrium.scale.set(17,1,24);atrium.rotation.y=Math.PI/4;
-  atrium.position.set(2,17,18);atrium.castShadow=true;place.add(atrium);
-  tower(place,28,32,60,-5,12,-13,beigeStone,0x6d5b43);
+  atrium.position.set(4,17,18);atrium.castShadow=true;place.add(atrium);
+  tower(place,28,32,60,0,12,-13,beigeStone,0x6d5b43);
 
   /* --- Bellevue Downtown Park: waterfall, canal, Piloti --- */
-  var park=complexAt([758,-50],72);
+  var park=complexAt([758,-50],50);
   terrace(park,74,84);
   var lawn=cyl(34,34,0.7,mat(0x5da24e,1),-2,0.85,0,40);
   lawn.receiveShadow=true;park.add(lawn);
@@ -2113,7 +2297,7 @@ yield 'Building Bellevue…';
   pond.scale.set(7.5,1,24.5);park.add(pond);
   park.add(box(2,1.1,50,granite,37.5,1,0));                      // pond rim
   // Piloti gateway sculpture: fluted white columns under a canopy
-  var piloti=new THREE.Group();piloti.position.set(-8,0.6,-27);park.add(piloti);
+  var piloti=new THREE.Group();piloti.position.set(28,0.6,-38);park.add(piloti); // road-facing park corner: deep in the park it never entered the portrait frame
   for(var pi2=0;pi2<9;pi2++){
     var pa=pi2/9*Math.PI*2;
     var col=cyl(0.34,0.55,9.5,mat(0xf0ece2,0.7),Math.cos(pa)*3.6,4.75,Math.sin(pa)*3.6,10);
@@ -2198,9 +2382,22 @@ yield 'Building Bellevue…';
     skylineCount++;
   });
 
+  var dtfWorld=anchor(square,23.9,13.4,38),
+      squareFacadeWorld=anchor(square,22,7,20);
+  function poiPos(g,x,y,z){var p=anchor(g,x,y,z);return[p.x,p.y,p.z];}
   window.__bubuBellevue={skybridges:skybridgeCount,
     waterfall:true,piloti:true,collection:true,park:true,
-    skyline:skylineCount};
+    dinTaiFungBlade:true,skyline:skylineCount,
+    squareS:Math.round(sNear(993,-300)),
+    dtfPos:[dtfWorld.x,dtfWorld.y,dtfWorld.z],
+    squareFacadePos:[squareFacadeWorld.x,squareFacadeWorld.y,squareFacadeWorld.z],
+    poi:{
+      lincolnNFacade:poiPos(lincolnN,21,7,0),
+      lincolnSFacade:poiPos(lincolnS,21,7,0),
+      placeFacade:poiPos(place,20,6,0),
+      placeAtrium:poiPos(place,4,17,18),
+      waterfall:poiPos(park,23.2,4.1,0),
+      piloti:poiPos(park,28,6,-38)}};
 })();
 
 yield 'Launching the ferry…';
@@ -3170,30 +3367,45 @@ function updateLap2Ambient(dt){
    rotated ~90° and it looked like it turned around into the
    buildings. Now the heading and wings-level attitude are
    constant for the whole crossing: no turn, no bank.
-   It CLIMBS the whole way, 150 m up to 250 m over the sweep
-   (~10° nose-up), flying 20% faster than the previous level
-   version (358 player-metres for the same spatial crossing,
-   lateral rate 1.16 m per player-metre). The whole path is
-   shifted upstream with the earlier appearance — trigger at
-   MONO_S1-60, ~400 m ahead, lateral -270 m -> +145 m — so it
-   crosses the clear sky over the hillside descent and is
-   already high over the downtown approach by mid-crossing,
-   instead of arriving over downtown. The climb is what keeps
-   it visually clear of the skyline, not just physically above
-   it: level at 150 m it still crossed BEHIND the downtown
-   towers in screen space — a 112-132 m tower a few hundred
-   metres closer to the camera subtends a higher angle than a
-   150 m jet behind it, so the airframe visually intersected
-   the buildings. Climbing to 250 m its belly stays well above
-   every rooftop silhouette in the portrait frame (belly
-   ~195 m at mid-crossing, east of downtown, vs Columbia
-   Center's ~132 m top), rising across the frame and exiting
-   top-right, gone before the player reaches downtown. */
+   It CLIMBS the whole way (~9° nose-up) over the sweep
+   (358 player-metres, lateral rate 0.89 m per player-metre).
+   The path was pulled 30% closer so the airframe reads 30%
+   bigger: every offset from the player corridor — ahead,
+   lateral and altitude, plus the velocity relative to the
+   player — is scaled by 1/1.3 from the previous path
+   (~400 m ahead, lateral -270 m -> +145 m, 150 m -> 250 m).
+   Now it starts ~308 m ahead at 115 m, lateral -208 m ->
+   +112 m, climbing to 192 m, so the camera distance is
+   1/1.3 of before at every point of the crossing (about
+   395 m -> 370 m -> 422 m at entry / mid / end, vs
+   511 m -> 479 m -> 545 m) while the screen trajectory,
+   entry timing and crossing duration are unchanged.
+   Pulling it closer must still never intersect a building,
+   physically or visually. Physically the belly (altitude
+   minus ~5 m) is ~110 m at entry, east/south of downtown
+   where the generic buildings are at most ~40 m, ~149 m at
+   mid-crossing (above Columbia Center's ~132 m top, which
+   it never comes within 100 m of horizontally), and at
+   least ~167 m whenever it is over the downtown tower box,
+   whose tallest procedural tower is 112 m — a 55 m margin.
+   Visually the climb keeps it clear of the skyline, not
+   just physically above it: a 112-132 m tower a few hundred
+   metres closer to the camera subtends a higher angle than
+   a jet behind it, so a level path visually intersected
+   the buildings. Because the closer path is a scaled copy
+   of the old one, the belly follows the same screen line
+   (NDC y ~0.90 at mid-crossing in portrait), well above
+   every rooftop silhouette, rising across the frame and
+   exiting top-right, gone before the player reaches
+   downtown. */
 var boeingJet=null;
 var JET_STATION_S=MONO_S1-18; // Eastside station: where the light rail stops
 var JET_CROSS_S=MONO_S1+83; // guideway directly overhead (offset 0)
 var JET_S0=MONO_S1-60,JET_LEN=358; // nose in ~57 m after the train stops (cruise)
-var JET_AHEAD=400,JET_LAT0=-270,JET_LAT1=145,JET_ALT=150,JET_CLIMB=100,JET_FWD=1.14;
+/* Pulled 30% closer (1/1.3 of the old 400 / -270 / +145 /
+   150 / +100 / 1.14 path) so it reads 30% bigger, same
+   screen trajectory; belly still clears every building. */
+var JET_AHEAD=308,JET_LAT0=-208,JET_LAT1=112,JET_ALT=115,JET_CLIMB=77,JET_FWD=1.108;
 var JET_SHOW_END=580; // rel where centre, tail and contrails are out of frame
 var jetOrigin=new THREE.Vector3(),jetVel=new THREE.Vector3();
 var jetTan=new THREE.Vector3(),jetRight=new THREE.Vector3();
@@ -3208,7 +3420,7 @@ var jetTan=new THREE.Vector3(),jetRight=new THREE.Vector3();
   jetOrigin.y=JET_ALT;
   jetVel.copy(tan).multiplyScalar(JET_FWD)
     .addScaledVector(right,(JET_LAT1-JET_LAT0)/JET_LEN);
-  jetVel.y=JET_CLIMB/JET_LEN; // steady climb: 150 m -> 250 m, ~10° nose up
+  jetVel.y=JET_CLIMB/JET_LEN; // steady climb: 115 m -> 192 m, ~9° nose up
 })();
 function jetPosAt(rel,out){
   return out.copy(jetOrigin).addScaledVector(jetVel,rel);
@@ -3418,7 +3630,7 @@ function jetFlyover(rel){
   });
   var apu=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.6,10),grey);
   apu.rotation.x=-Math.PI/2;apu.position.set(0,1.56,-41.2);g.add(apu);
-  /* At ~500 m the distance fog would wash the white airframe
+  /* At ~400 m the distance fog would wash the white airframe
      into the sky; a jet in clear air at altitude stays crisp. */
   g.traverse(function(o){
     if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material])
@@ -3428,6 +3640,7 @@ function jetFlyover(rel){
   boeingJet=g;
   window.__bubuJet={s0:Math.round(JET_S0),len:JET_LEN,alt:JET_ALT,
     altEnd:JET_ALT+JET_CLIMB,climb:JET_CLIMB,
+    ahead:JET_AHEAD,lat0:JET_LAT0,lat1:JET_LAT1,closerBy:1.3,
     speed:Math.round(jetVel.length()*1000)/1000,
     pitchDeg:Math.round(Math.atan2(jetVel.y,
       Math.hypot(jetVel.x,jetVel.z))*1800/Math.PI)/10,
@@ -3442,9 +3655,9 @@ function updateBoeingJet(){
   if(!boeingJet)return;
   var rel=dsWrap(player.s,JET_S0);
   /* Visible window brackets the portrait-frame entry and exit:
-     at rel -45 the nose is still off-screen left (NDC x -1.32,
+     at rel -45 the nose is still off-screen left (NDC x -1.27,
      shortly after the light rail stops at Eastside), the nose
-     enters near rel +3, and climbing it leaves top-right —
+     is in frame by rel 0, and climbing it leaves top-right —
      centre out near rel 442, but at boost FOV / landscape the
      tail and contrails linger, so the window runs to
      JET_SHOW_END (580), where every part is out of frame in
@@ -3455,7 +3668,7 @@ function updateBoeingJet(){
   jetPosAt(rel,boeingJet.position);
   /* Aim along the one fixed velocity vector: same heading from
      entry to exit, wings level, no turn and no bank — the
-     velocity's upward component pitches the nose up ~10° for
+     velocity's upward component pitches the nose up ~9° for
      the whole climb. */
   boeingJet.lookAt(jetPosAt(rel+40,_jetNext));
 }
@@ -3468,8 +3681,9 @@ function updateBoeingJet(){
    sampled at the UFO's own mid-crossing (not shared with the jet),
    so the saucer enters the portrait frame at the same screen spot
    as before, just ~5 s sooner — over the Bellevue hillside instead
-   of past Eastside station. Same sky corridor ~400 m ahead, but
-   it flies right -> left — entering
+   of past Eastside station. It keeps the original sky
+   corridor ~400 m ahead (the jet has since been pulled 30%
+   closer; the UFO is unchanged), but it flies right -> left — entering
    from the right where the jet exits — and erratically: layered
    sine wobbles in lateral, altitude and forward surge (bounded,
    so it still enters and leaves off-screen and never pops), a
@@ -3481,6 +3695,7 @@ var ufoSaucer=null,ufoLights=null,ufoBeamMat=null,ufoGlowMat=null,ufoLightMats=[
 var UFO_EARLY=153; // metres upstream of the jet trigger = ~5 s at cruise
 var UFO_S0=JET_S0-UFO_EARLY;
 var UFO_LEN=JET_LEN,UFO_LAT0=270,UFO_LAT1=-145,UFO_ALT=178,UFO_DROP=22;
+var UFO_AHEAD=400,UFO_FWD=1.14; // original corridor, not the jet's closer one
 var UFO_SHOW_END=JET_SHOW_END; // same visible window length as the jet
 var ufoOrigin=new THREE.Vector3(),ufoVel=new THREE.Vector3();
 var ufoTan=new THREE.Vector3(),ufoRight=new THREE.Vector3();
@@ -3493,10 +3708,10 @@ var ufoTan=new THREE.Vector3(),ufoRight=new THREE.Vector3();
   ufoTan.copy(ref.tan);ufoTan.y=0;ufoTan.normalize();
   ufoRight.copy(ref.right);ufoRight.y=0;ufoRight.normalize();
   var trig=frameAt(UFO_S0,makeFrame());
-  ufoOrigin.copy(trig.pos).addScaledVector(ufoTan,JET_AHEAD)
+  ufoOrigin.copy(trig.pos).addScaledVector(ufoTan,UFO_AHEAD)
     .addScaledVector(ufoRight,UFO_LAT0);
   ufoOrigin.y=UFO_ALT;
-  ufoVel.copy(ufoTan).multiplyScalar(JET_FWD)
+  ufoVel.copy(ufoTan).multiplyScalar(UFO_FWD)
     .addScaledVector(ufoRight,(UFO_LAT1-UFO_LAT0)/UFO_LEN);
   ufoVel.y=-UFO_DROP/UFO_LEN; // gentle overall descent, wobble on top
 })();
@@ -3516,7 +3731,7 @@ function ufoFlyover(rel){
   var w=ufoWobble(rel);
   return{lat:UFO_LAT0+(UFO_LAT1-UFO_LAT0)*rel/UFO_LEN+w.lat,
          alt:UFO_ALT-UFO_DROP*rel/UFO_LEN+w.alt,
-         ahead:JET_AHEAD+(JET_FWD-1)*rel+w.ahead};
+         ahead:UFO_AHEAD+(UFO_FWD-1)*rel+w.ahead};
 }
 (function buildUfo(){
   var g=new THREE.Group();g.visible=false;
@@ -5235,7 +5450,8 @@ var traffic=[];
      spot each lap: mid SR-520 bridge on lap 1, downtown on lap 2
      (moved at the lap change, when both spots are far from the
      player, so it never pops in or out of view). Hood up, steam,
-     amber hazard flashers blinking, cones tapering behind it.
+     amber hazard flashers blinking, cones tapering behind it
+     inside its own lane (never into the centre lane).
    - One left-lane hugger, a Seattle specialty: always the same
      white Toyota Prius (the sourced GLB below) with a turtle icon
      floating over it, cruising slowly in the far-left lane for the
@@ -5250,7 +5466,7 @@ var disabledCar={name:'Disabled vehicle',hazard:'disabled',
   s:DISABLED_S[0],lat:4.4,latTarget:4.4,speed:0,base:0,yawVis:-0.05,
   mesh:makeCar('hatch',0x4a7a8a,{plate:'HELP'}),frame:makeFrame(),
   laneT:9,prevDs:0,passPending:false,passTainted:false,passMinLat:1e9,
-  warned:false,cones:0,flasherMat:null,flasherGlows:[]};
+  cones:0,flasherMat:null,flasherGlows:[]};
 (function dressDisabled(){
   var g=disabledCar.mesh;
   // Open hood over a dark engine bay (hinged at the windshield)
@@ -5269,14 +5485,23 @@ var disabledCar={name:'Disabled vehicle',hazard:'disabled',
     var glow=sourceBloom(0xffa018,1.7);glow.position.set(s*0.84,0.78,-2.6);
     g.add(glow);disabledCar.flasherGlows.push(glow.material);
   });
-  // Cones tapering behind it toward the centre lane, guiding the
-  // merge (local +x is the car's left, toward the centre lane)
+  // Cones tapering behind it, staying wholly inside its own (right)
+  // lane — never spilling into the centre lane. The lane boundary is
+  // 2.2 m to the car's left (local +x); the furthest cone sits 1.55 m
+  // over, so even its base corner (0.44 m half-diagonal) clears the
+  // boundary. The group counter-rotates the car's parked angle
+  // (yawVis) so the taper follows the lane, not the car's nose —
+  // uncorrected, the angle alone would swing the far cone ~0.9 m
+  // further left, into the adjacent lane.
   var coneMat=mat(0xe8641c,0.6),bandMat=mat(0xf4f6f8,0.5);
-  [[0.9,-5.5],[1.6,-9.5],[2.3,-13.5],[3.0,-17.5]].forEach(function(p){
+  var coneLine=new THREE.Group();
+  coneLine.rotation.y=-disabledCar.yawVis;g.add(coneLine);
+  [[0.7,-5.5],[1.0,-9.5],[1.3,-13.5],[1.55,-17.5]].forEach(function(p){
     var cone=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.9,14),coneMat);
-    cone.position.set(p[0],0.45,p[1]);cone.castShadow=true;g.add(cone);
-    var band=cyl(0.21,0.26,0.2,bandMat,p[0],0.48,p[1],14);g.add(band);
-    g.add(box(0.62,0.06,0.62,coneMat,p[0],0.03,p[1]));
+    cone.name='traffic-cone';
+    cone.position.set(p[0],0.45,p[1]);cone.castShadow=true;coneLine.add(cone);
+    var band=cyl(0.21,0.26,0.2,bandMat,p[0],0.48,p[1],14);coneLine.add(band);
+    coneLine.add(box(0.62,0.06,0.62,coneMat,p[0],0.03,p[1]));
     disabledCar.cones++;
   });
   g.userData.hazard='disabled';
@@ -5455,8 +5680,8 @@ function updateOtherCar(car,dt){
     var hGap=dsWrap(car.s,player.s); // >0 = hazard ahead of the player
     if(car.hazard==='disabled'){
       // Parked in the right lane: never moves, never yields. Steam
-      // from the open hood, flashers blinking, one warning popup
-      // per lap while there is still time to merge.
+      // from the open hood, flashers blinking. No warning popup —
+      // the flashers, steam and cones are the tells.
       car.speed=0;car.lat=4.4;car.latTarget=4.4;
       var blink=(elapsed*1.6)%1<0.5;
       if(car.flasherMat)car.flasherMat.emissiveIntensity=blink?2.8:0.15;
@@ -5468,11 +5693,6 @@ function updateOtherCar(car,dt){
         dustPuffs.spawn(hp.x+(Math.random()-0.5)*0.7,hp.y+1.25,hp.z,
           (Math.random()-0.5)*0.4,1.1+Math.random()*0.7,
           (Math.random()-0.5)*0.4,1.4+Math.random()*0.8,0xf2f4f6,0.55);
-      }
-      if(!car.warned&&hGap>0&&hGap<135&&!game.over){
-        car.warned=true;
-        popup('\u26a0\ufe0f DISABLED VEHICLE AHEAD','#ffd9a3');
-        beep(660,0.12,'sine',0.08,880);
       }
     }else{ // left-lane hugger: slow, far left, NEVER switches lane
       car.lat=-4.4;car.latTarget=-4.4;
@@ -5595,7 +5815,6 @@ function resetGame(){
   cruisers[1].s=186;cruisers[1].lat=4.4;cruisers[1].latTarget=4.4;
   traffic.forEach(function(c,i){c.s=(300+i*(TRACK_LEN-380)/13)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=LANES[i%3];});
   disabledCar.s=DISABLED_S[0];disabledCar.lat=4.4;disabledCar.latTarget=4.4;
-  disabledCar.warned=false;
   huggerCar.s=HUGGER_S0;huggerCar.lat=-4.4;huggerCar.latTarget=-4.4;
   otherCars.forEach(function(c){c.speed=c.base;c.prevDs=0;c.laneT=rr(6,14);
     c.passPending=false;c.passTainted=false;c.passMinLat=1e9;});
@@ -5634,7 +5853,7 @@ function tryBoost(){
 // Which side of the (always centred) car a tap landed on: -1 left lane, +1 right
 // lane, 0 on/near the car itself. The centre dead zone is ~22% of screen width.
 function tapZone(x){
-  var rel=(x-innerWidth/2)/(innerWidth/2);
+  var rel=(x-VIEW_W/2)/(VIEW_W/2);
   return rel<-0.22?-1:rel>0.22?1:0;
 }
 // A forward drag = a mainly-upward swipe. Requiring up to dominate sideways
@@ -5654,13 +5873,14 @@ cvs.addEventListener('pointerdown',function(e){
   if(game.selecting||game.paused)return; // no steering queued up while paused
   initAudio();game.started=true;
   if(drag.active)return; // a second finger never hijacks the gesture in progress
-  drag.active=true;drag.id=e.pointerId;drag.startX=e.clientX;drag.startY=e.clientY;
+  var vp=viewPoint(e);
+  drag.active=true;drag.id=e.pointerId;drag.startX=vp.x;drag.startY=vp.y;
   drag.startLat=player.latTarget;drag.moved=0;drag.t0=performance.now();drag.boostFired=false;
   try{cvs.setPointerCapture(e.pointerId);}catch(err){}
 });
 cvs.addEventListener('pointermove',function(e){
   if(!drag.active||e.pointerId!==drag.id)return;
-  var dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+  var vp=viewPoint(e),dx=vp.x-drag.startX,dy=vp.y-drag.startY;
   drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));
   if(!drag.boostFired&&isForwardDrag(dx,dy)){
     // Drag forward to boost — once per drag. Undo any sideways drift the
@@ -5670,7 +5890,7 @@ cvs.addEventListener('pointermove',function(e){
   }
   if(!drag.boostFired&&Math.abs(dx)>6){
     // Drag maps to lateral target; ~55% of screen width = full road sweep.
-    player.latTarget=Math.max(-5.6,Math.min(5.6,drag.startLat+dx/(innerWidth*0.55)*11.2));
+    player.latTarget=Math.max(-5.6,Math.min(5.6,drag.startLat+dx/(VIEW_W*0.55)*11.2));
   }
 });
 function endDrag(e){
@@ -5678,7 +5898,7 @@ function endDrag(e){
   drag.active=false;
   var now=performance.now(),dt=now-drag.t0;
   if(e.type==='pointerup'&&drag.moved<14&&dt<320){ // a tap
-    var zone=tapZone(e.clientX);
+    var vp=viewPoint(e),zone=tapZone(vp.x);
     if(now-drag.lastTap<380&&zone===0&&drag.lastTapZone===0){
       // Double-tap on the car (centre) boosts. A double-tap on a side
       // lane must NOT boost: each side tap steps one lane, so a quick
@@ -5688,7 +5908,7 @@ function endDrag(e){
     }else{
       // Tap the lane beside you to steer that way, one lane per tap —
       // including the second tap of a double-click on that side.
-      if(zone!==0){stepLane(zone);flashSteer(zone,e.clientX,e.clientY);}
+      if(zone!==0){stepLane(zone);flashSteer(zone,vp.x,vp.y);}
       drag.lastTap=now;drag.lastTapZone=zone;
     }
   }
@@ -5767,6 +5987,28 @@ document.querySelectorAll('.carChoice').forEach(function(b){
 document.getElementById('driveBtn').addEventListener('click',startDrive);
 window.__bubuSelect={open:openSelection,choose:chooseCar,start:startDrive,
   isOpen:function(){return !!game.selecting;}};
+/* Test hook: jump the drive to an arc-length position (for
+   portrait-viewport screenshots of a landmark without driving
+   the whole lap to reach it). */
+window.__bubuTestDrive=function(s,lat,speed){
+  if(game.selecting)startDrive();
+  player.s=((s%TRACK_LEN)+TRACK_LEN)%TRACK_LEN;
+  player.lat=lat||0;player.latTarget=lat||0;player.latVel=0;
+  player.speed=speed==null?18:speed;
+  game.totalDist=Math.max(0,player.s-134);game.lap=1;game.over=false;
+  camInit=false; // snap the camera behind the car at the new spot
+  return{s:Math.round(player.s),lat:player.lat,speed:player.speed};
+};
+window.__bubuPortraitTest.viewBellevue=function(){
+  if(!window.__bubuPortraitTest.active)enablePortraitTest(390,717);
+  var bel=window.__bubuBellevue||{};
+  return window.__bubuTestDrive((bel.squareS||1871)-110,0,12);
+};
+/* ?portrait&bellevue parks the portrait test frame on the
+   Bellevue approach at load, for screenshot checks. */
+if(window.__bubuPortraitTest.active&&
+   /[?&#]bellevue\b/.test(location.search+location.hash))
+  window.__bubuPortraitTest.viewBellevue();
 
 /* Menu / buttons. The drive pauses the moment the ☰ hamburger
    menu opens — not later, when ⚙ Settings opens — and stays
@@ -5808,7 +6050,11 @@ document.getElementById('restartBtn').addEventListener('click',resetToSelection)
    hold you are in when you turn it on (or tap DRIVE) becomes
    neutral — tilt left to steer left, right to steer right, level
    to settle back to the middle of the road. While it is on it
-   replaces drag/tap steering (boost gestures still work). */
+   replaces drag/tap steering (boost gestures still work).
+   Tilt is measured as physical roll of the screen (see
+   gyroTiltFromEvent), so the dead zone and full-lock sway are
+   the same in portrait and landscape — no wider sway in
+   landscape. */
 var settings={gyro:false};
 var gyroNeutral=null,gyroRaw=0,gyroSmooth=0,gyroListening=false;
 var soundBtn=document.getElementById('soundBtn');
@@ -5827,19 +6073,49 @@ function gyroNormFor(diffDeg){ // tilt past neutral -> -1..1 steering
   var x=Math.min(1,(a-4)/24); // full lock at 28 degrees
   return (diffDeg<0?-1:1)*Math.pow(x,1.35); // gentle centre, firmer edges
 }
-function gyroTiltFromEvent(e){
-  if(!e)return null;
+/* Steering tilt in degrees of physical screen roll (+ = right
+   side down), identical in every orientation.
+   The old reading took gamma in portrait and beta in landscape.
+   Those Euler angles are not roll: at a typical 45° reclined
+   hold a 4° physical roll reads 4.0° of gamma but only 2.8° of
+   beta, and full lock took ~31° of sway in portrait vs ~42° in
+   landscape — landscape felt like a wider dead zone and needed
+   a wider sway for the same steering.
+   Instead project the world-up vector into screen axes. From
+   beta/gamma, up in device coords is
+   (-cos(beta)sin(gamma), sin(beta), cos(beta)cos(gamma));
+   screen right/up in device coords follow the orientation
+   angle, and the roll is the angle of that projection from
+   screen-up. A degree of roll then reads a degree in portrait
+   and landscape alike, at any recline. */
+function gyroTiltFromEvent(e,angOverride){
+  if(!e||typeof e.beta!=='number'||typeof e.gamma!=='number'||
+     !isFinite(e.beta)||!isFinite(e.gamma))return null;
   var ang=0;
-  if(window.screen&&screen.orientation&&
+  if(typeof angOverride==='number')ang=angOverride;
+  else if(window.screen&&screen.orientation&&
      typeof screen.orientation.angle==='number')ang=screen.orientation.angle;
   else if(typeof window.orientation==='number')ang=window.orientation;
-  var t;
-  if(ang===90)t=e.beta;            // landscape: front/back axis steers
-  else if(ang===-90||ang===270)t=-e.beta;
-  else if(ang===180)t=-e.gamma;    // upside-down portrait
-  else t=e.gamma;                  // portrait: left/right tilt steers
-  return (typeof t==='number'&&isFinite(t))?t:null;
+  var b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
+  var ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b); // up, device x/y
+  var rx,ry,uxx,uyy; // screen right / screen up, in device x/y
+  if(ang===90){rx=0;ry=-1;uxx=1;uyy=0;}        // landscape, top pointing left
+  else if(ang===-90||ang===270){rx=0;ry=1;uxx=-1;uyy=0;}
+  else if(ang===180){rx=-1;ry=0;uxx=0;uyy=-1;} // upside-down portrait
+  else{rx=1;ry=0;uxx=0;uyy=1;}                 // portrait
+  var alongRight=ux*rx+uy*ry,alongUp=ux*uxx+uy*uyy;
+  if(Math.hypot(alongRight,alongUp)<0.08)return null; // screen near-flat: roll undefined
+  return -Math.atan2(alongRight,alongUp)*180/Math.PI;
 }
+/* Rotating the phone re-centres the dead zone on the new hold,
+   so portrait and landscape share the same centred dead zone
+   instead of carrying the old orientation's neutral across. */
+function gyroRecalibrate(){
+  if(settings.gyro){gyroNeutral=null;gyroRaw=0;gyroSmooth=0;}
+}
+addEventListener('orientationchange',gyroRecalibrate);
+if(window.screen&&screen.orientation&&screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change',gyroRecalibrate);
 function onDeviceOrientation(e){
   var tilt=gyroTiltFromEvent(e);
   if(tilt===null)return;
@@ -6412,7 +6688,7 @@ function step(dt){
             // Disabled vehicle is somewhere else on lap 2 (downtown,
             // not the bridge). Both spots are far from the start
             // straight, so the move is never seen.
-            disabledCar.s=DISABLED_S[1];disabledCar.warned=false;
+            disabledCar.s=DISABLED_S[1];
             disabledCar.passPending=false;disabledCar.passTainted=false;
           }
           popup(game.lap===2?'🌆 FINAL LAP — DUSK TO NIGHT!':'🏁 LAP '+game.lap+'/2','#ffd23f');
@@ -6612,7 +6888,7 @@ function step(dt){
      sway less, so the whole car stays in the clear middle band —
      below the title/name in the sky, above the choices + DRIVE
      panel — instead of text overlapping it (see portrait CSS). */
-  var portraitSel=sel&&window.innerWidth<window.innerHeight;
+  var portraitSel=sel&&VIEW_W<VIEW_H;
   var back=sel?(portraitSel?10.4:8.8):12.2+((game.boosting>0||game.padBoost>0)?1.6:0),
       height=sel?(portraitSel?3.1:2.7):6.6;
   var sway=sel?(REDUCED?(portraitSel?0.9:1.7)
@@ -6770,6 +7046,13 @@ function runTrackTest(){
     '83 m), runs on the right at +'+Math.round(monoOffset(MONO_S1+260))+
     ' m, then veers to +'+Math.round(monoOffset(MONO_EXT_END))+
     ' m and off out of the viewport — it never just ends');
+  check('Light-rail guideway smooth, no stepped top edge',
+    !!window.__bubuMonoExt&&window.__bubuMonoExt.segLen<=4&&
+    window.__bubuMonoExt.maxJointStep<0.05,
+    '4 m beam segments pitched with the hillside grade (yaw + '+
+    'pitch, rails too); worst top-surface step at a joint '+
+    (window.__bubuMonoExt?window.__bubuMonoExt.maxJointStep.toFixed(3):'?')+
+    ' m — the old 10 m level segments stepped ~0.4 m per joint');
   var monoSim=simulateMonoStop(30.5),monoSimBoost=simulateMonoStop(51);
   check('Light rail is four articulated cars',
     bellevueMonoCars.length===4&&bellevueMonoDoors.length===8&&
@@ -6861,7 +7144,39 @@ function runTrackTest(){
   }
   var jetIn=jetNdc(55),jetBelly=jetNdc(JET_LEN/2,-5),jetOut=jetNdc(330);
   var jetPre=jetNdc(-45); // visible-window start: still off-screen left
-  /* Nose enters the portrait frame near rel +3; at cruise the
+  /* Camera distance at entry / mid / end vs the previous path
+     (511 / 479 / 545 m): the ratio is the apparent-size gain,
+     which must be ~1.30 all the way across. */
+  function jetCamDist(rel){
+    frameAt(JET_S0+rel,jetFr);
+    var cam=jetFr.pos.clone().addScaledVector(jetFr.tan,-12.2);
+    cam.y=jetFr.pos.y+6.6;
+    return cam.distanceTo(jetPosAt(rel,new THREE.Vector3()));
+  }
+  var jetSizeGain=[511/jetCamDist(0),479/jetCamDist(JET_LEN/2),
+    545/jetCamDist(JET_LEN)];
+  /* Building clearance: sample the whole visible path; the
+     belly (altitude - 5 m) must stay well above every building
+     it passes over — the recorded city spots within an
+     airframe radius (45 m) horizontally, Columbia Center's
+     132 m top, the Space Needle's ~126 m tip, and the
+     downtown tower box's 112 m tallest procedural tower. */
+  var jetClearMin=1e9;
+  for(var jr=-45;jr<=JET_SHOW_END;jr+=5){
+    var jp=jetPosAt(jr,new THREE.Vector3()),jBelly=jp.y-5;
+    if(jp.x>38&&jp.x<215&&jp.z>-215&&jp.z<215)
+      jetClearMin=Math.min(jetClearMin,jBelly-112);
+    if(Math.hypot(jp.x-42,jp.z-95)<45)
+      jetClearMin=Math.min(jetClearMin,jBelly-132);
+    if(Math.hypot(jp.x-SC_NEEDLE[0],jp.z-SC_NEEDLE[1])<45)
+      jetClearMin=Math.min(jetClearMin,jBelly-126);
+    for(var jb=0;jb<cityBuildingSpots.length;jb++){
+      var bs=cityBuildingSpots[jb];
+      if(Math.hypot(jp.x-bs.x,jp.z-bs.z)<45)
+        jetClearMin=Math.min(jetClearMin,jBelly-bs.h);
+    }
+  }
+  /* Nose is in the portrait frame by rel 0; at cruise the
      light rail stops when the player is monoSim.stopGap metres
      short of Eastside station (JET_STATION_S). */
   var jetEntryAfterStop=(JET_S0+3)-(JET_STATION_S-monoSim.stopGap);
@@ -6873,15 +7188,16 @@ function runTrackTest(){
     JET_S0<JET_CROSS_S-100&& // well before the guideway crosses overhead
     jetPre.x<-1.2&& // no pop-in at the visible-window start
     JET_S0<sNear(560,8)-80&& // much earlier than the old trigger
-    JET_LEN>=340&&JET_LEN<=380&& // 20% faster sweep than the 430 m level version
-    jetVel.length()/1.354>=1.19&&jetVel.length()/1.354<=1.23&& // ~+20% fly speed
+    JET_LEN>=340&&JET_LEN<=380&& // same sweep duration as before the pull-in
+    jetSizeGain.every(function(g){return g>=1.27&&g<=1.33;})&& // ~30% bigger all the way across
+    jetClearMin>40&& // belly never intersects a building (worst margin, metres)
     jetBend<0.001&& // one straight line: no turn
-    jetVel.y>0.25&& // climbing the whole way, nose pitched up ~10°
-    window.__bubuJet.pitchDeg>=9&&window.__bubuJet.pitchDeg<=11&&
+    jetVel.y>0.18&& // climbing the whole way, nose pitched up ~9°
+    window.__bubuJet.pitchDeg>=8&&window.__bubuJet.pitchDeg<=10&&
     jetP0.y===JET_ALT&&jetP1.y>jetP0.y+30&&jetP2.y>=jetP0.y+70&&
-    JET_ALT>=145&& // starts above Columbia Center (~132 m), climbs to 250 m
-    jetMid.ahead>380&&jetMid.ahead<480&&
-    jetFlyover(0).lat<=-200&&jetFlyover(JET_LEN).lat>=140&&
+    JET_ALT>=110&&JET_ALT+JET_CLIMB>=185&& // 115 m -> 192 m, belly clear of the towers below
+    jetMid.ahead>300&&jetMid.ahead<360&& // pulled in from ~425 m at mid-crossing
+    jetFlyover(0).lat<=-200&&jetFlyover(JET_LEN).lat>=105&&
     jetIn.x<-0.7&&jetOut.x>0.5&& // crosses left to right in the portrait frame
     jetOut.y-jetIn.y>0.12&& // visibly rising across the frame, not sinking
     jetBelly.y>0.8, // belly high above the skyline silhouette mid-crossing
@@ -6891,9 +7207,13 @@ function runTrackTest(){
     'well before the guideway crosses overhead — and climbs left to right on one straight line '+
     'at a constant heading — no turn, no bank — nose pitched up ~'+
     window.__bubuJet.pitchDeg+'°, from '+JET_ALT+' m to '+
-    (JET_ALT+JET_CLIMB)+' m, 20% faster than the old level crossing, '+
-    Math.round(jetMid.ahead)+' m ahead on lap 1, belly rising clear '+
-    'above every rooftop silhouette so it never visually crosses a building');
+    (JET_ALT+JET_CLIMB)+' m, pulled 30% closer so it reads '+
+    Math.round((jetSizeGain[1]-1)*100)+'% bigger at mid-crossing ('+
+    Math.round(jetCamDist(JET_LEN/2))+' m from the camera, '+
+    Math.round(jetMid.ahead)+' m ahead) on lap 1, belly at least '+
+    Math.round(jetClearMin)+' m above every building it passes over '+
+    'and rising clear above every rooftop silhouette, so it never '+
+    'intersects or visually crosses a building');
   var ufoMaxLatDev=0,ufoMaxAltDev=0;
   for(var ur=0;ur<=UFO_LEN;ur+=10){
     var uf=ufoFlyover(ur);
@@ -6992,6 +7312,88 @@ function runTrackTest(){
   check('No generic office boxes left in Bellevue',
     cityBuildingSpots.every(function(b){return !inBellevueDistrict(b.x,b.z);}),
     'designed Bellevue Square / Lincoln Square / Bellevue Place / Downtown Park instead');
+  /* Portrait-viewport POI audit: project every special point of
+     interest through the driving camera at the reference portrait
+     frame (390x717 in-app, 390x844 full-screen) over the whole
+     lap. A POI counts visible when its extent enters the frame;
+     Bellevue Square + the Din Tai Fung blade must bring their
+     centres inside both frames. (At their old set-back the blade
+     centre's closest approach was NDC x=1.82 — never on screen
+     in portrait at all.) */
+  var poiFr=makeFrame();
+  function poiAt(s,lat,y){frameAt(s,poiFr);
+    return[poiFr.pos.x+poiFr.right.x*lat,poiFr.pos.y+y,
+           poiFr.pos.z+poiFr.right.z*lat];}
+  var poiList=[
+    ['Great Wheel',[-104,29,-38],24],['Pike Place',[-40,7,55],20],
+    ['Intl Fountain',[SC_FOUNTAIN[0],6,SC_FOUNTAIN[1]],13],
+    ['MoPOP',[SC_MOPOP[0],10,SC_MOPOP[1]],30],
+    ['Space Needle',[SC_NEEDLE[0],60,SC_NEEDLE[1]],16],
+    ['Climate Pledge Arena',[SC_ARENA[0],14,SC_ARENA[1]],32],
+    ['Monorail station',[33,14,SC_MONO[1]],20],
+    ['Kerry Park viewpoint',poiAt(sNear(-6,-465)-6,19.5,2),9],
+    ['Fremont Troll',poiAt(TROLL_S,-36,6),10],
+    ['Bellevue Square',bel.squareFacadePos,26],
+    ['Din Tai Fung blade',bel.dtfPos,6],
+    ['Lincoln Square N',(bel.poi||{}).lincolnNFacade,20],
+    ['Lincoln Square S',(bel.poi||{}).lincolnSFacade,20],
+    ['Bellevue Place',(bel.poi||{}).placeFacade,18],
+    ['Place atrium',(bel.poi||{}).placeAtrium,17],
+    ['Downtown Park waterfall',(bel.poi||{}).waterfall,20],
+    ['Piloti',(bel.poi||{}).piloti,9],
+    ['Columbia Center',[42,60,95],18],['Smith Tower',[48,31,188],12],
+    ['Rainier Sq spire',[85,46,-30],14],
+    ['Stadium',[-5,12,198],38],['Ferry',[-215,8,70],24]];
+  function poiSweep(aspect){
+    var tanV=Math.tan(34*Math.PI/180),tanH=tanV*aspect;
+    return poiList.map(function(poi){
+      var dur=0,minX=9;
+      if(!poi[1])return{name:poi[0],dur:0,minX:9};
+      var p=new THREE.Vector3(poi[1][0],poi[1][1],poi[1][2]);
+      for(var ps2=0;ps2<TRACK_LEN;ps2+=6){
+        frameAt(ps2,poiFr);
+        var cam2=new THREE.PerspectiveCamera(68,aspect,0.1,2700);
+        cam2.position.copy(poiFr.pos).addScaledVector(poiFr.tan,-12.2);
+        cam2.position.y=poiFr.pos.y+6.6;
+        var look2=poiFr.pos.clone().addScaledVector(poiFr.tan,10);
+        look2.y=poiFr.pos.y+2.6;cam2.lookAt(look2);
+        cam2.updateMatrixWorld(true);
+        var cv=p.clone().applyMatrix4(cam2.matrixWorldInverse);
+        if(cv.z>-2)continue;
+        var dist=-cv.z,nx=cv.x/(dist*tanH),ny=cv.y/(dist*tanV);
+        if(dist<700&&Math.abs(nx)<minX)minX=Math.abs(nx);
+        var expand=1+poi[2]/(dist*Math.min(tanH,tanV))*0.7;
+        if(Math.abs(nx)<expand&&Math.abs(ny)<expand)dur+=6/30.5;
+      }
+      return{name:poi[0],dur:dur,minX:minX};
+    });
+  }
+  var poi717=poiSweep(390/717),poi844=poiSweep(390/844);
+  var poiWorst=poi717.reduce(function(a,b){return b.dur<a.dur?b:a;});
+  var dtf717=poi717[10],dtf844=poi844[10],sq717=poi717[9],sq844=poi844[9];
+  check('Every special POI enters the portrait viewport',
+    poi717.every(function(p){return p.dur>=1;})&&
+    dtf717.minX<0.9&&dtf844.minX<0.9&&sq717.minX<0.9&&sq844.minX<0.9,
+    poiList.length+' POIs projected through the driving camera '+
+    'at 390x717 (reference in-app frame) and 390x844: shortest '+
+    'in-frame time '+poiWorst.name+' '+poiWorst.dur.toFixed(1)+
+    's at cruise · Bellevue Square centre reaches NDC x='+
+    sq717.minX.toFixed(2)+'/'+sq844.minX.toFixed(2)+', Din Tai '+
+    'Fung blade x='+dtf717.minX.toFixed(2)+'/'+dtf844.minX.toFixed(2)+
+    ' (was 1.82 — never visible in portrait)');
+  check('Portrait test viewport recreates the phone frame',
+    !!window.__bubuPortraitTest&&
+    typeof window.__bubuPortraitTest.enable==='function'&&
+    typeof window.__bubuPortraitTest.viewBellevue==='function'&&
+    Math.abs(window.__bubuPortraitTest.aspect-
+      window.__bubuPortraitTest.w/window.__bubuPortraitTest.h)<1e-9&&
+    (!window.__bubuPortraitTest.active||
+      (VIEW_W===window.__bubuPortraitTest.w&&
+       VIEW_H===window.__bubuPortraitTest.h)),
+    '?portrait letterboxes an exact 390x717 CSS px frame '+
+    '(?portrait=390x844 full-screen) inside a desktop/internal '+
+    'browser — canvas, camera, HUD and input in frame pixels; '+
+    '__bubuPortraitTest.viewBellevue() parks it at Bellevue');
   var lap2=window.__bubuLap2||{},lap2BoatTypes=(lap2.boats||[]).join(' | ');
   check('Lap 2 dusk-to-night transition',
     nightAtProgress(0.5)===0&&Math.abs(nightAtProgress(1)-0.35)<0.001&&
@@ -7097,23 +7499,24 @@ function runTrackTest(){
       savedLastTap=drag.lastTap,savedLastZone=drag.lastTapZone;
   function simTap(x){
     drag.active=true;drag.id=99;drag.moved=0;drag.t0=performance.now();
-    endDrag({type:'pointerup',pointerId:99,clientX:x,clientY:innerHeight/2});
+    var cp=viewToClient(x,VIEW_H/2);
+    endDrag({type:'pointerup',pointerId:99,clientX:cp.x,clientY:cp.y});
   }
   try{
     tryBoost=function(){tapBoosts++;};
     player.latTarget=LANES[0];drag.lastTap=0;drag.lastTapZone=0;
-    simTap(innerWidth*0.9);simTap(innerWidth*0.9); // double-click right
+    simTap(VIEW_W*0.9);simTap(VIEW_W*0.9); // double-click right
     var sideDoubleOk=player.latTarget===LANES[2]&&tapBoosts===0;
-    simTap(innerWidth/2);simTap(innerWidth/2);     // double-click centre
+    simTap(VIEW_W/2);simTap(VIEW_W/2);     // double-click centre
     var centreDoubleOk=tapBoosts===1&&player.latTarget===LANES[2];
-    simTap(innerWidth*0.1);simTap(innerWidth*0.1); // double-click left
+    simTap(VIEW_W*0.1);simTap(VIEW_W*0.1); // double-click left
     var leftDoubleOk=player.latTarget===LANES[0]&&tapBoosts===1;
   }finally{
     tryBoost=realTryBoost;player.latTarget=savedTapLat;
     drag.lastTap=savedLastTap;drag.lastTapZone=savedLastZone;drag.active=false;
   }
   check('Tap-lane + drag-forward controls',
-    tapZone(innerWidth*0.1)===-1&&tapZone(innerWidth*0.9)===1&&tapZone(innerWidth/2)===0&&
+    tapZone(VIEW_W*0.1)===-1&&tapZone(VIEW_W*0.9)===1&&tapZone(VIEW_W/2)===0&&
     isForwardDrag(10,-80)&&!isForwardDrag(90,-60)&&!isForwardDrag(0,80)&&!isForwardDrag(0,-30)&&
     sideDoubleOk&&centreDoubleOk&&leftDoubleOk,
     'double-tap side lane crosses two lanes, no boost · double-tap centre boosts · swipe up boosts · diagonal steer does not');
@@ -7258,7 +7661,7 @@ function runTrackTest(){
   // moves) + left-lane hugger (slow, far left, never switches lane),
   // and regular traffic merges around both. Simulated through the
   // real updateOtherCar().
-  var hazardOk=false,hazardDetail='',savedWarned=disabledCar.warned;
+  var hazardOk=false,hazardDetail='';
   try{
     otherCars.forEach(function(c,i){
       c.s=(player.s+900+i*40)%TRACK_LEN;c.lat=LANES[i%3];c.latTarget=c.lat;});
@@ -7272,16 +7675,27 @@ function runTrackTest(){
     var huggerHolds=huggerCar.lat===-4.4&&huggerCar.latTarget===-4.4&&
       huggerCar.speed<=HUGGER_SPEED+0.01&&huggerCar.base<14.5;
     // Disabled: parked in the right lane, flashers + cones fitted.
-    disabledCar.s=(player.s+200)%TRACK_LEN;disabledCar.lat=4.4;
-    disabledCar.latTarget=4.4;disabledCar.speed=0;disabledCar.warned=true;
-    var disS=disabledCar.s;
+    // Player 100 m behind — inside the old warning range — and no
+    // warning popup may fire.
+    disabledCar.s=(player.s+100)%TRACK_LEN;disabledCar.lat=4.4;
+    disabledCar.latTarget=4.4;disabledCar.speed=0;
+    var disS=disabledCar.s,popupBefore=els.popup.textContent;
     for(var dk=0;dk<30;dk++)updateOtherCar(disabledCar,1/30);
-    var flashers=0;
+    var noWarning=els.popup.textContent===popupBefore&&
+      els.popup.textContent.indexOf('DISABLED')<0;
+    var flashers=0,coneCount=0,coneMaxX=0;
     disabledCar.mesh.traverse(function(o){
-      if(o.name==='hazard-flasher')flashers++;});
+      if(o.name==='hazard-flasher')flashers++;
+      if(o.name==='traffic-cone'){coneCount++;
+        coneMaxX=Math.max(coneMaxX,o.position.x);}});
+    // Cones wholly in the right lane: cone x is the lane offset
+    // (the cone group counter-rotates the parked angle), and the
+    // furthest cone plus its base half-diagonal (0.44 m) must stay
+    // short of the 2.2 m lane boundary.
+    var conesInLane=coneCount===4&&coneMaxX+0.44<2.2;
     var disabledStays=disabledCar.s===disS&&disabledCar.speed===0&&
       disabledCar.lat===4.4&&flashers===4&&disabledCar.cones===4&&
-      !!disabledCar.flasherMat;
+      !!disabledCar.flasherMat&&noWarning&&conesInLane;
     // Different spot per lap, both clear of the start straight so
     // the lap-change move is never seen.
     var spotsDiffer=Math.abs(dsWrap(DISABLED_S[1],DISABLED_S[0]))>600&&
@@ -7332,7 +7746,9 @@ function runTrackTest(){
     hazardDetail='hugger holds far-left at '+
       Math.round(HUGGER_SPEED*2.6)+' mph and never makes room · '+
       'disabled vehicle parked right lane, hood up, steam, 4 amber '+
-      'flashers + '+disabledCar.cones+' cones, lap 1 mid-bridge / '+
+      'flashers + '+disabledCar.cones+' cones all inside its own '+
+      'lane (none in the centre lane) and no warning popup, '+
+      'lap 1 mid-bridge / '+
       'lap 2 downtown ('+Math.round(Math.abs(dsWrap(DISABLED_S[1],
       DISABLED_S[0])))+' m apart) · traffic merges around both '+
       'instead of queueing · hugger is the white Prius with a big '+
@@ -7345,7 +7761,6 @@ function runTrackTest(){
       c.latTarget=savedCars[i].latTarget;c.speed=savedCars[i].speed;
       c.prevDs=savedCars[i].prevDs;});
     player.s=savedSForUfo;player.lat=savedLat;player.latTarget=savedLatTarget;
-    disabledCar.warned=savedWarned;
   }
   check('Road hazards: disabled vehicle + left-lane hugger',hazardOk,hazardDetail);
   check('Friendly pass only when fully clear; bump costs half boost',
@@ -7523,6 +7938,35 @@ function runTrackTest(){
     'twitchy) · testing results and model credits sit in two '+
     'expandable accordions in the ⓘ Info page below the '+
     'how-to-play text, both closed by default');
+  /* Gyro parity: synthetic deviceorientation events for the same
+     physical screen roll at a 45° reclined hold, portrait vs
+     landscape, must read the same tilt (same dead zone, same
+     sway to full lock). Up-vector in screen coords for roll phi:
+     right=-sin(phi)cos(rho), up=cos(phi)cos(rho), normal=sin(rho);
+     beta=asin(up.y), gamma=atan2(-up.x,up.z) in device coords. */
+  var gyroParityOk=true,gyroParityDetail='';
+  [-28,-14,-4,4,14,28].forEach(function(phi){
+    var rho=45*Math.PI/180,ph=phi*Math.PI/180;
+    var ur=-Math.sin(ph)*Math.cos(rho),uu=Math.cos(ph)*Math.cos(rho),
+        un=Math.sin(rho);
+    function ev(ux,uy,uz){return{
+      beta:Math.asin(Math.max(-1,Math.min(1,uy)))*180/Math.PI,
+      gamma:Math.atan2(-ux,uz)*180/Math.PI};}
+    var tPort=window.__bubuSettings.tiltFromEvent(ev(ur,uu,un),0);
+    var tLand=window.__bubuSettings.tiltFromEvent(ev(uu,-ur,un),90);
+    var tLand2=window.__bubuSettings.tiltFromEvent(ev(-uu,ur,un),-90);
+    if(Math.abs(tPort-phi)>0.6||Math.abs(tLand-phi)>0.6||
+       Math.abs(tLand2-phi)>0.6)gyroParityOk=false;
+    if(phi===14)gyroParityDetail='14° roll reads '+tPort.toFixed(1)+
+      '° portrait / '+tLand.toFixed(1)+'° landscape';
+  });
+  check('Gyro dead zone + sway identical in both orientations',
+    gyroParityOk&&window.__bubuSettings.normFor(4)===0&&
+    window.__bubuSettings.normFor(-4)===0,
+    gyroParityDetail+' at a 45° reclined hold · 4° dead zone and '+
+    '28° full lock are physical roll in portrait and landscape '+
+    'alike (the old gamma/beta reading needed ~40% wider sway '+
+    'in landscape); rotating the phone re-centres neutral');
   // Camera frames the car low in shot (angle between view dir and car),
   // tilted up so the hero view holds the full car AND the full Space
   // Needle: at the start (s=134) the Needle tip (126 m) must sit inside
@@ -7565,9 +8009,11 @@ if(TEST_MODE){
   setTimeout(function(){openInfo(true);},60);
 }
 addEventListener('resize',function(){
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-  if(composer)composer.setSize(innerWidth,innerHeight);
+  if(portraitFrame){portraitTestLayout();return;} // frame size is fixed; only its fit-scale changes
+  VIEW_W=innerWidth;VIEW_H=innerHeight;
+  window.__bubuPortraitTest.w=VIEW_W;window.__bubuPortraitTest.h=VIEW_H;
+  window.__bubuPortraitTest.aspect=VIEW_W/VIEW_H;
+  applyViewSize();
 });
 tick();
 })();
