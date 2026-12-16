@@ -166,6 +166,10 @@
   #loadingBarWrap{width:min(72vw,340px);height:14px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:rgba(6,24,38,.55);overflow:hidden;transform:skewX(-14deg)}
   #loadingBar{height:100%;width:2%;background:linear-gradient(90deg,#1e9bff,#54e0ff,#b6f6ff);transition:width .25s}
   #loadingStatus{font-size:16px;font-weight:700;font-style:italic;opacity:.92;min-height:20px;text-align:center;padding:0 16px}
+  /* Version stamp pinned to the bottom of the loading screen, clear
+     of the phone's bottom bar / home indicator. Bump the version and
+     date in the markup below on every publish. */
+  #loadingVersion{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);text-align:center;font-size:13px;font-weight:700;letter-spacing:.14em;opacity:.65;font-variant-numeric:tabular-nums;pointer-events:none}
   #err{position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#7a1410;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;display:none;white-space:pre-wrap}
   @media (max-width:560px){.val{font-size:18px}#hud{gap:13px}#menuWrap{gap:4px;right:10px}#menuBar{padding:3px 5px;gap:0}#menuBar button{padding:7px 5px;font-size:13px}#menuBtn{width:48px;height:48px}}
   /* Portrait test mode (?portrait, ?portrait=430x932, #portrait):
@@ -204,7 +208,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div></div>
+<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div><div id="loadingVersion">v44 · Updated Dec 16, 2026</div></div>
 <div id="game"></div><div id="vignette"></div>
 
 <div id="hud">

@@ -60,8 +60,10 @@
    390x717 frame (?portrait=390x844, ?portrait&bellevue parks on the
    Bellevue approach); disabled-car warning removed entirely and
    traffic cones now taper wholly inside the disabled vehicle's own
-   right lane. */
-var CACHE = "bubu-car-v10";
+   right lane. v11: loading screen gains a version stamp at the
+   bottom — "v44 · Updated Dec 16, 2026" — so the build on the phone is
+   identifiable at a glance. */
+var CACHE = "bubu-car-v11";
 var SHELL = [
   "./",
   "./index.html",
