@@ -208,7 +208,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div><div id="loadingVersion">v44 · Updated Dec 16, 2026</div></div>
+<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div><div id="loadingVersion">v47 · Updated Dec 16, 2026</div></div>
 <div id="game"></div><div id="vignette"></div>
 
 <div id="hud">
@@ -266,7 +266,7 @@
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
     <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly! Watch for road hazards, too: a disabled vehicle with its hazard flashers on and cones out (it is in a different spot on each lap — on the SR-520 bridge on lap 1, downtown on lap 2), and a true Seattle specialty, a left-lane hugger: always the same white Toyota Prius with a 🐢 turtle floating over it, cruising slowly in the far-left lane and never moving over. Pass it on the right, cleanly, and the risk pays double: +40% boost.</p>
     <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20% (a clean pass on the white Prius left-lane hugger adds double, 40%). Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights on the other cars and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights and glowing red tail lights on every car, and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
     <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer comes out about five seconds earlier instead, darting erratically across the sky from right to left) → Downtown → Stadium → I-90 Tunnel.</p>
     <button class="cta" id="infoClose">DRIVE!</button>
     <details class="infoAcc" id="testInfo">
@@ -433,8 +433,13 @@ try{
    the automatic fallback tier after a context loss (no shadows,
    DPR 1, shorter view distance); #lite is the last resort. */
 var SAFE_MODE=location.hash.indexOf('safe')>=0;
-var LITE=TEST_MODE||SOFTWARE_GL||location.hash.indexOf('lite')>=0; // expensive cosmetics off: bloom, shadows, particles, env
-var PHONE=!LITE&&!SAFE_MODE&&(
+/* #phone / #full are test overrides: force the phone tier (or the
+   full tier) in a desktop/software-GL browser, so the exact
+   rendering path a phone takes — shadows, headlight, no bloom —
+   can be screenshot-checked off-phone. */
+var LITE=(TEST_MODE||SOFTWARE_GL||location.hash.indexOf('lite')>=0)&&
+  location.hash.indexOf('phone')<0&&location.hash.indexOf('full')<0; // expensive cosmetics off: bloom, shadows, particles, env
+var PHONE=!LITE&&!SAFE_MODE&&(location.hash.indexOf('phone')>=0||
   (window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
   /iPhone|iPad|iPod/.test(navigator.userAgent)||
   (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=820));
@@ -469,6 +474,12 @@ renderer.setPixelRatio(LITE?Math.min(1,700/Math.max(1,VIEW_W))
 renderer.setSize(VIEW_W,VIEW_H);
 renderer.shadowMap.enabled=!LITE&&!SAFE_MODE;
 renderer.shadowMap.type=THREE.PCFShadowMap;
+/* Shadow map re-renders every other frame (step() sets
+   needsUpdate and freezes the sun between updates so shadows
+   stay world-stable): the 140 m shadow box re-drawing its
+   casters was steady GPU cost every single frame. */
+renderer.shadowMap.autoUpdate=false;
+renderer.shadowMap.needsUpdate=true;
 /* Context-loss recovery: three.js preventDefaults the loss event
    (so restore is possible) but does not rebuild GPU resources, and
    iOS often never restores at all. Give restore a short grace
@@ -777,9 +788,16 @@ yield 'Raising downtown…';
 var buildingGlowMats=[],lampGlowMats=[],lampGlowCount=0;
 /* Other cars' headlights (beam cones + road pool + lens glow,
    shared geometry/materials, built in makeCar): faded in from
-   dusk by applyNight, and in the tunnel by updateFX. */
+   dusk by applyNight, and in the tunnel by updateFX. Every car
+   (the player's included) also gets lit red tail lights in the
+   evening: a shared red glow sprite at each rear lens, faded on
+   the same level, plus the lens materials themselves brightened
+   (tailLensMats: MeshBasic reds scaled past 1; tailEmissiveMats:
+   GLB tail-light materials whose emissive is turned up). */
 var trafficHeadlightMats=[],trafficBeamGeo=null,trafficPoolGeo=null,
-    trafficBeamMat=null,trafficPoolMat=null,trafficHeadlightLevel=0;
+    trafficBeamMat=null,trafficPoolMat=null,trafficGlowMat=null,
+    trafficHeadlightLevel=0;
+var tailGlowMat=null,tailLensMats=[],tailEmissiveMats=[];
 /* Soft volumetric shafts, shared by every light beam in the game
    (street lamps, searchlights, light-rail / floatplane / heli /
    UFO beams): a plain additive cone reads as a hard-edged solid
@@ -816,7 +834,10 @@ function softenShaft(m,pow,glow){
   return m;
 }
 function shaftConeGeo(radius,height,radial,pow,floor){
-  var g=new THREE.ConeGeometry(radius,height,radial,8,true);
+  // 5 height rings carry the vertex-colour falloff (was 8): the
+  // additive fresnel fade hides the coarser interpolation, and
+  // every shaft in the game gets ~40% fewer triangles.
+  var g=new THREE.ConeGeometry(radius,height,radial,5,true);
   var pos=g.attributes.position,cols=[];
   for(var i=0;i<pos.count;i++){
     var t=(pos.getY(i)+height/2)/height;      // 0 far end -> 1 source apex
@@ -1405,7 +1426,8 @@ function makeTree(kind,i,x,y,z,scale,rotY){
     [-1,1].forEach(function(side){var off=side*(ROAD_HALF+1.7),lane=side*4.4;
       lampSpots.push([fr.pos.x+fr.right.x*off,fr.pos.z+fr.right.z*off,fr.pos.y,
         frAim.pos.x+frAim.right.x*lane,frAim.pos.z+frAim.right.z*lane,frAim.pos.y,
-        frAim.tan.x,frAim.tan.z]);});}
+        frAim.tan.x,frAim.tan.z,
+        frAim.right.x,frAim.right.y,frAim.right.z,frAim.tan.y]);});}
   var pole=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.12,6.4,7),mat(0x3a464e,0.6,0.6),lampSpots.length);
   var bulb=new THREE.InstancedMesh(new THREE.SphereGeometry(0.34,10,8),
     new THREE.MeshStandardMaterial({color:0xfff2c4,emissive:0xffd98a,emissiveIntensity:1.05}),lampSpots.length);
@@ -1428,7 +1450,9 @@ function makeTree(kind,i,x,y,z,scale,rotY){
      ellipse stretched 2x longer along the road (20 m fore-aft,
      same 7.2 m width as before, not wider) with a cosine ring
      falloff and a lower peak, so the lit patch diffuses into
-     the asphalt instead of ending in a bright oval. Instanced
+     the asphalt instead of ending in a bright oval, pitched
+     with the road grade so a slope never depth-clips one side
+     of it into a straight edge. Instanced
      like the poles/bulbs, so the optimiser chunk-splits and
      distance-culls them with the city; the materials start
      invisible and applyNight fades them in from dusk
@@ -1438,27 +1462,36 @@ function makeTree(kind,i,x,y,z,scale,rotY){
     var m=new THREE.MeshBasicMaterial({color:0xffd685,vertexColors:true,
       transparent:true,opacity:0,blending:THREE.AdditiveBlending,
       depthWrite:false,side:THREE.DoubleSide});
-    if(mode==='shaft')softenShaft(m);
+    /* Shaft cones are FrontSide only: DoubleSide shaded both cone
+       walls at every pixel — with ~186 lamps that additive
+       overdraw was the night frame-rate dip. One wall plus 1.8x
+       opacity reads the same (fresnel still dissolves the
+       silhouette); the flat pool keeps DoubleSide (planar, no
+       second layer to shade). */
+    if(mode==='shaft'){m.side=THREE.FrontSide;softenShaft(m);}
     if(mode==='glow'){m.side=THREE.FrontSide;m.vertexColors=false;
       m.color.setRGB(1.55,1.2,0.66);softenShaft(m,4,true);}
-    m.visible=false;lampGlowMats.push({mat:m,base:base});return m;
+    m.visible=false;lampGlowMats.push({mat:m,base:base,mode:mode||'pool'});
+    return m;
   }
-  /* Shaft opacity doubled from the too-faint fresnel version
-     (outer 0.06 -> 0.12, inner 0.09 -> 0.18); the soft edges
-     stay, so it reads stronger without going back to harsh.
+  /* Shaft opacity: outer 0.12 -> 0.22, inner 0.18 -> 0.32 — the
+     1.8x single-wall compensation above, soft edges unchanged.
      Pool peak lowered (0.34 -> 0.27) as it stretches longer, so
      the same light spreads thinner; bloom dimmed 20%
      (0.95 -> 0.76) as its radius doubles (1.12 -> 2.24 m). */
-  var shaftOuter=new THREE.InstancedMesh(shaftConeGeo(4.8,6.5,16,1.7,0),lampGlowMat(0.12,'shaft'),lampSpots.length);
-  var shaftInner=new THREE.InstancedMesh(shaftConeGeo(2.7,6.5,16,1.7,0),lampGlowMat(0.18,'shaft'),lampSpots.length);
+  var shaftOuter=new THREE.InstancedMesh(shaftConeGeo(4.8,6.5,12,1.7,0),lampGlowMat(0.22,'shaft'),lampSpots.length);
+  var shaftInner=new THREE.InstancedMesh(shaftConeGeo(2.7,6.5,12,1.7,0),lampGlowMat(0.32,'shaft'),lampSpots.length);
   var pool=new THREE.InstancedMesh(softDiscGeo(3.6),lampGlowMat(0.27),lampSpots.length);
-  var lampBloom=new THREE.InstancedMesh(new THREE.SphereGeometry(2.24,20,14),
+  var lampBloom=new THREE.InstancedMesh(new THREE.SphereGeometry(2.24,14,10),
     lampGlowMat(0.76,'glow'),lampSpots.length);
   window.__bubuLampLight={poolLength:3.6*2*2.8,poolWidth:3.6*2*1.0,
-    poolBase:0.27,bloomRadius:2.24,bloomBase:0.76};
+    poolBase:0.27,bloomRadius:2.24,bloomBase:0.76,poolPitched:true,
+    maxPoolGrade:0};
   var bulbV=new THREE.Vector3(),aimV=new THREE.Vector3(),midV=new THREE.Vector3(),
       axisV=new THREE.Vector3(),qTmp=new THREE.Quaternion(),
-      upV=new THREE.Vector3(0,1,0),scTmp=new THREE.Vector3();
+      upV=new THREE.Vector3(0,1,0),scTmp=new THREE.Vector3(),
+      poolX=new THREE.Vector3(),poolY=new THREE.Vector3(),
+      poolZ=new THREE.Vector3(),poolPos=new THREE.Vector3();
   lampSpots.forEach(function(p,i){
     bulbV.set(p[0],(p[2]||0)+6.55,p[1]);
     aimV.set(p[3],(p[5]||0)+0.09,p[4]);
@@ -1472,9 +1505,22 @@ function makeTree(kind,i,x,y,z,scale,rotY){
     shaftOuter.setMatrixAt(i,m4);shaftInner.setMatrixAt(i,m4);
     /* Pool on the lane centre, stretched along the road (local
        +Z onto the track tangent): 2x longer fore-aft than the
-       old diagonal footprint, width unchanged. */
-    qTmp.setFromAxisAngle(upV,Math.atan2(p[6],p[7]));
-    m4.compose(aimV,qTmp,scTmp.set(1.0,1,2.8));
+       old diagonal footprint, width unchanged. The pool is
+       pitched with the road grade (basis = track right / road
+       normal / tangent at the aim point, lifted 9 cm along the
+       normal): a flat horizontal pool on a grade sinks its
+       uphill half under the rising asphalt, and the road
+       depth-clips it in a harsh straight line across the lane
+       while the downhill half fades softly — the one-sided
+       cutoff seen on the SR-520 approach. */
+    poolX.set(p[8],p[9],p[10]);
+    poolZ.set(p[6],p[11],p[7]);
+    poolY.crossVectors(poolX,poolZ).normalize();
+    if(Math.abs(p[11])>window.__bubuLampLight.maxPoolGrade)
+      window.__bubuLampLight.maxPoolGrade=Math.abs(p[11]);
+    poolPos.set(p[3],p[5]||0,p[4]).addScaledVector(poolY,0.11);
+    m4.makeBasis(poolX,poolY,poolZ.clone().multiplyScalar(2.8));
+    m4.setPosition(poolPos);
     pool.setMatrixAt(i,m4);
     m4.compose(bulbV,new THREE.Quaternion(),scTmp.set(1,1,1));
     lampBloom.setMatrixAt(i,m4);
@@ -2868,6 +2914,16 @@ function nightAtProgress(p){ // p = laps completed (0..2)
   if(p<1)return 0.35*monoSmooth((p-0.85)/0.15);          // day -> dusk
   return 0.35+0.65*monoSmooth(Math.min(1,(p-1)/0.42));   // dusk -> night
 }
+var NC=(function(){function t(a,b,c){return[new THREE.Color(a),
+  new THREE.Color(b),new THREE.Color(c)];}
+  return{skyTop:t(0x3790d6,0x2b3a6b,0x050a1e),
+    skyMid:t(0x8ecdf0,0xb85c7a,0x1a3054),
+    skyBot:t(0xffd69e,0xff8a3c,0x3d5074),
+    fog:t(0xb4d6ea,0x8a7a8c,0x22304c),
+    hemi:t(0xbfe3ff,0xd8a8b8,0x5a74a8),
+    ground:t(0x5d7a52,0x4a4038,0x1c2632),
+    sun:t(0xffe3b3,0xff9a4a,0x8fb4e8),
+    water:t(0x9fd4ee,0x7a86b8,0x2a4468)};})();
 function applyNight(t,force){
   if(!force&&Math.abs(t-nightT)<0.002)return;
   nightT=Math.max(0,Math.min(1,t));
@@ -2875,14 +2931,16 @@ function applyNight(t,force){
   function mix3(day,duskC,nightC,out){
     out.copy(day).lerp(duskC,dusk).lerp(nightC,night);return out;
   }
-  var C=function(hex){return new THREE.Color(hex);};
-  mix3(C(0x3790d6),C(0x2b3a6b),C(0x050a1e),sky.material.uniforms.top.value);
-  mix3(C(0x8ecdf0),C(0xb85c7a),C(0x1a3054),sky.material.uniforms.mid.value);
-  mix3(C(0xffd69e),C(0xff8a3c),C(0x3d5074),sky.material.uniforms.bot.value);
-  mix3(C(0xb4d6ea),C(0x8a7a8c),C(0x22304c),scene.fog.color);
+  /* Precomputed day/dusk/night palettes: applyNight runs many
+     times a second through the dusk transition, so no per-call
+     Color allocations (mix3 only reads them). */
+  mix3(NC.skyTop[0],NC.skyTop[1],NC.skyTop[2],sky.material.uniforms.top.value);
+  mix3(NC.skyMid[0],NC.skyMid[1],NC.skyMid[2],sky.material.uniforms.mid.value);
+  mix3(NC.skyBot[0],NC.skyBot[1],NC.skyBot[2],sky.material.uniforms.bot.value);
+  mix3(NC.fog[0],NC.fog[1],NC.fog[2],scene.fog.color);
   scene.fog.near=220-45*night;scene.fog.far=FOG_FAR-280*night*(FOG_FAR/1500);
-  mix3(C(0xbfe3ff),C(0xd8a8b8),C(0x5a74a8),hemi.color);
-  mix3(C(0x5d7a52),C(0x4a4038),C(0x1c2632),hemi.groundColor);
+  mix3(NC.hemi[0],NC.hemi[1],NC.hemi[2],hemi.color);
+  mix3(NC.ground[0],NC.ground[1],NC.ground[2],hemi.groundColor);
   /* No-env tiers: repay the lost RoomEnvironment IBL (intensity
      0.22 by day fading to 0.06 at night, below) with hemi/fill/
      exposure on the same fade schedule, so the day scene matches
@@ -2895,19 +2953,31 @@ function applyNight(t,force){
      is exactly as dark as before. */
   var dayBoost=1-nightT;
   hemi.intensity=0.46-0.05*dusk-0.03*night+0.34*envLoss+0.14*dayBoost;
-  mix3(C(0xffe3b3),C(0xff9a4a),C(0x8fb4e8),sun.color);   // sun -> moonlight
+  mix3(NC.sun[0],NC.sun[1],NC.sun[2],sun.color);   // sun -> moonlight
   sun.intensity=1.22-0.48*dusk-0.3*night+0.10*envLoss*(1-night)+0.18*dayBoost;
   fill.intensity=0.24-0.03*dusk-0.02*night+0.20*envLoss+0.08*dayBoost;
   renderer.toneMappingExposure=(1.0-0.04*dusk-0.01*night)*(1+0.13*envLoss)*(1+0.08*dayBoost);
   if('environmentIntensity' in scene)scene.environmentIntensity=0.22-0.16*nightT;
-  mix3(C(0x9fd4ee),C(0x7a86b8),C(0x2a4468),waterMat.color);
-  if(starMat)starMat.opacity=night*0.95;
-  if(moonSprite)moonSprite.material.opacity=night*0.95;
-  if(window.__sunSprite)window.__sunSprite.material.opacity=(1-nightT)*0.42;
-  lap2Beams.forEach(function(b){b.mat.opacity=b.base*night;});
-  bridgeGlowMats.forEach(function(m){m.opacity=0.85*night;});
-  monoBeams.forEach(function(b){b.mat.opacity=0.16*night;
-    if(b.glowMat)b.glowMat.opacity=0.55*night;});
+  mix3(NC.water[0],NC.water[1],NC.water[2],waterMat.color);
+  /* Opacity-0 effects are also visible=false: a transparent
+     object at opacity 0 still rasterises every fragment (the
+     210 m sun sprite and six 300 m searchlight cones were being
+     shaded all day, the stars/moon/bridge glow all lap 1). */
+  if(starMat){starMat.opacity=night*0.95;starMat.visible=night>0.01;}
+  if(moonSprite){moonSprite.material.opacity=night*0.95;
+    moonSprite.visible=night>0.01;}
+  if(window.__sunSprite){window.__sunSprite.material.opacity=(1-nightT)*0.42;
+    window.__sunSprite.visible=nightT<0.99;}
+  if(window.__sunShaftMat){window.__sunShaftMat.opacity=0.09*(1-nightT);
+    window.__sunShaftMat.visible=nightT<0.99;}
+  lap2Beams.forEach(function(b){b.mat.opacity=b.base*night;
+    b.mat.visible=night>0.01;});
+  bridgeGlowMats.forEach(function(m){m.opacity=0.85*night;
+    m.visible=night>0.01;});
+  monoBeams.forEach(function(b){b.mat.opacity=0.29*night;
+    b.mat.visible=night>0.01;
+    if(b.glowMat){b.glowMat.opacity=0.55*night;
+      b.glowMat.visible=night>0.01;}});
   /* Lit building windows + street-lamp volumetric shafts: both
      come on as the sun sets (duskGlow 0 in lap-1 day, ~0.4 at
      the lap-2 dusk start line, 1 at full night) and are fully
@@ -2922,6 +2992,7 @@ function applyNight(t,force){
   trafficHeadlightLevel=duskGlow;
   trafficHeadlightMats.forEach(function(l){
     l.mat.opacity=l.base*duskGlow;l.mat.visible=duskGlow>0.01;});
+  applyTailLights(duskGlow); // red tail lights light up with them
   window.__bubuWindows={materials:buildingGlowMats.length,
     intensity:1.45*duskGlow,lamps:lampGlowCount,
     lampOpacity:lampGlowMats.length?lampGlowMats[0].mat.opacity:0};
@@ -2932,6 +3003,7 @@ function applyNight(t,force){
       (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
         if(m.emissive&&m.emissiveIntensity>0&&seen.indexOf(m)<0&&
            buildingGlowMats.indexOf(m)<0&& // windows ramp on duskGlow above, not here
+           !tailEmissiveMats.some(function(l){return l.mat===m;})&& // tail lights ramp in applyTailLights
            (m.emissive.r+m.emissive.g+m.emissive.b)>0.02){
           seen.push(m);glowMats.push({mat:m,base:m.emissiveIntensity});
         }
@@ -2965,9 +3037,12 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
 }
 (function lap2World(){
   function beamMat(color,base){
+    // FrontSide: one cone wall, opacity compensated at the call
+    // site — DoubleSide doubled the additive overdraw of every
+    // beam in the game (see lamp shafts).
     var m=softenShaft(new THREE.MeshBasicMaterial({color:color,vertexColors:true,
       transparent:true,opacity:0,blending:THREE.AdditiveBlending,
-      depthWrite:false,side:THREE.DoubleSide,fog:false}));
+      depthWrite:false,side:THREE.FrontSide,fog:false}));
     lap2Beams.push({mat:m,base:base});return m;
   }
   function glowSphere(parent,x,y,z,r,color){
@@ -3014,7 +3089,7 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
    [880,96,-455,0xff8a5c,3.4]].forEach(function(def){
     var pivot=new THREE.Group();pivot.position.set(def[0],def[1],def[2]);
     pivot.rotation.y=def[4];
-    var cone=new THREE.Mesh(shaftConeGeo(30,300,20,1.6,0.1),beamMat(def[3],0.1));
+    var cone=new THREE.Mesh(shaftConeGeo(30,300,16,1.6,0.1),beamMat(def[3],0.18));
     cone.rotation.x=Math.PI;cone.position.y=150;cone.renderOrder=6;
     var tilt=new THREE.Group();tilt.rotation.z=0.52;tilt.add(cone);pivot.add(tilt);
     scene.add(pivot);
@@ -3034,8 +3109,8 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   [-1,1].forEach(function(dir){
     var m=softenShaft(new THREE.MeshBasicMaterial({color:0xfff2cc,vertexColors:true,
       transparent:true,opacity:0,blending:THREE.AdditiveBlending,
-      depthWrite:false,side:THREE.DoubleSide,fog:false}));
-    var cone=new THREE.Mesh(shaftConeGeo(3.4,30,16,1.5,0.08),m);
+      depthWrite:false,side:THREE.FrontSide,fog:false}));
+    var cone=new THREE.Mesh(shaftConeGeo(3.4,30,12,1.5,0.08),m);
     cone.rotation.x=dir>0?-Math.PI/2:Math.PI/2;
     cone.position.set(0,1.25,dir*(6.2+15));cone.renderOrder=6;
     bellevueMonoCars[dir>0?3:0].g.add(cone); // on the cab car, articulates with it
@@ -3087,8 +3162,8 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   blinkLight(fire.g,0.9,3.6,0.8,0.3,0x2266ff,Math.PI);
   [-1,1].forEach(function(side){
     var arc=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.55,9,10,1,true),
-      new THREE.MeshBasicMaterial({color:0xbfeaff,transparent:true,opacity:0.4,
-        blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+      new THREE.MeshBasicMaterial({color:0xbfeaff,transparent:true,opacity:0.65,
+        blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.FrontSide}));
     arc.position.set(side*3.4,4.6,2.6);arc.rotation.z=side*0.95;arc.rotation.x=-0.35;
     fire.g.add(arc);
     glowSphere(fire.g,side*1.5,3.1,2.2,0.22,0xffffff);
@@ -3200,9 +3275,9 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   blinkLight(floatplane,0,2.45,-4.4,0.24,0xffffff,1.2);
   var fpBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff2cc,vertexColors:true,
     transparent:true,opacity:0,blending:THREE.AdditiveBlending,
-    depthWrite:false,side:THREE.DoubleSide,fog:false}));
-  lap2Beams.push({mat:fpBeamMat,base:0.14});
-  var fpBeam=new THREE.Mesh(shaftConeGeo(4.2,34,16,1.5,0.08),fpBeamMat);
+    depthWrite:false,side:THREE.FrontSide,fog:false}));
+  lap2Beams.push({mat:fpBeamMat,base:0.25});
+  var fpBeam=new THREE.Mesh(shaftConeGeo(4.2,34,12,1.5,0.08),fpBeamMat);
   fpBeam.rotation.x=-Math.PI/2;fpBeam.position.set(0,-0.4,21.5);fpBeam.renderOrder=6;
   floatplane.add(fpBeam);
   var fpBloom=sourceBloom(0xfff2cc,5);fpBloom.position.set(0,-0.4,4.7);
@@ -3239,9 +3314,9 @@ function simulateMonoReverse(ps){ // lap 2: Eastside -> Bellevue, toward you
   heliBeam=new THREE.Group();heliBeam.position.set(0,-1.35,1.9);helicopter.add(heliBeam);
   var heliBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff6d8,vertexColors:true,
     transparent:true,opacity:0,blending:THREE.AdditiveBlending,
-    depthWrite:false,side:THREE.DoubleSide,fog:false}));
-  lap2Beams.push({mat:heliBeamMat,base:0.15});
-  var heliCone=new THREE.Mesh(shaftConeGeo(7.5,52,18,1.6,0.06),heliBeamMat);
+    depthWrite:false,side:THREE.FrontSide,fog:false}));
+  lap2Beams.push({mat:heliBeamMat,base:0.27});
+  var heliCone=new THREE.Mesh(shaftConeGeo(7.5,52,14,1.6,0.06),heliBeamMat);
   heliCone.position.y=-26;heliCone.renderOrder=6;heliBeam.add(heliCone);
   glowSphere(helicopter,0,-1.35,1.9,0.42,0xfff6d8);
   var heliBloom=sourceBloom(0xfff6d8,4.2);heliBloom.position.set(0,-1.35,1.9);
@@ -3792,9 +3867,9 @@ function ufoFlyover(rel){
       emissiveIntensity:3,roughness:0.3}));
   core.scale.y=0.6;core.position.y=-4.8;g.add(core);
   ufoBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0x9feaff,vertexColors:true,
-    transparent:true,opacity:0.06,blending:THREE.AdditiveBlending,
-    depthWrite:false,side:THREE.DoubleSide,fog:false}));
-  var beam=new THREE.Mesh(shaftConeGeo(13,64,24,1.6,0.05),ufoBeamMat);
+    transparent:true,opacity:0.11,blending:THREE.AdditiveBlending,
+    depthWrite:false,side:THREE.FrontSide,fog:false}));
+  var beam=new THREE.Mesh(shaftConeGeo(13,64,18,1.6,0.05),ufoBeamMat);
   beam.position.y=-36;beam.renderOrder=6;g.add(beam);
   var ufoBloom=sourceBloom(0x9feaff,17);ufoBloom.position.y=-4.8;
   g.add(ufoBloom);ufoGlowMat=ufoBloom.material;
@@ -3828,7 +3903,7 @@ function updateUfo(){
     l.mat.emissiveIntensity=1.3+1.7*Math.max(0,Math.sin(elapsed*6+l.phase));
   });
   var ufoPulse=0.5+0.5*Math.sin(elapsed*3.3);
-  if(ufoBeamMat)ufoBeamMat.opacity=0.045+0.03*ufoPulse;
+  if(ufoBeamMat)ufoBeamMat.opacity=0.08+0.055*ufoPulse;
   if(ufoGlowMat)ufoGlowMat.opacity=0.36+0.16*ufoPulse;
 }
 
@@ -4314,6 +4389,7 @@ var motes=(function(){
   });
   var shaftMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.09,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+  window.__sunShaftMat=shaftMat; // applyNight fades these out at dusk
   [[70,26,-70,0.5],[88,30,30,0.9],[62,24,120,0.3],[-110,22,-150,1.2],
    [-44,20,90,0.7],[90,34,-442,0.4],[-30,24,285,1.0],[430,26,-532,0.6]].forEach(function(def){
     var shaft=new THREE.Mesh(new THREE.PlaneGeometry(15,64),shaftMat);
@@ -4412,6 +4488,7 @@ function headlightTarget(inTunnel){
 }
 var rimLight=new THREE.PointLight(0xbfe6ff,16,20,1.8);
 if(!LITE){scene.add(headlight);scene.add(headlight.target);scene.add(rimLight);}
+var _sunSpriteOff=new THREE.Vector3(-620,330,-380);
 function updateFX(dt){
   if(player.mesh){
     var pf=player.frame,inTunnel=inSeg(player.s,TUNNEL_S0,TUNNEL_S1);
@@ -4428,9 +4505,25 @@ function updateFX(dt){
     var hlWant=Math.max(Math.min(1,Math.max(0,(nightT-0.05)/0.75)),
       inTunnel?1:0);
     trafficHeadlightLevel+=(hlWant-trafficHeadlightLevel)*Math.min(1,dt*4);
-    trafficHeadlightMats.forEach(function(l){
-      l.mat.opacity=l.base*trafficHeadlightLevel;
-      l.mat.visible=trafficHeadlightLevel>0.01;});
+    if(Math.abs(trafficHeadlightLevel-(updateFX._hlApplied||0))>0.002){
+      updateFX._hlApplied=trafficHeadlightLevel;
+      trafficHeadlightMats.forEach(function(l){
+        l.mat.opacity=l.base*trafficHeadlightLevel;
+        l.mat.visible=trafficHeadlightLevel>0.01;});
+      applyTailLights(trafficHeadlightLevel);
+    }
+    /* Headlight kits (2 beam cones + pool + 2 lens glows = 5
+       transparent draws per car) only draw within 380 m: beyond
+       that the fog has eaten the beams, and 17 cars' kits were
+       ~85 transparent draws a frame at night. Tail-light glows
+       stay — the red dots are how distant cars read. */
+    if(trafficHeadlightLevel>0.01)otherCars.forEach(function(c){
+      var parts=c.mesh.userData.headlightParts;
+      if(!parts)return;
+      var on=Math.abs(dsWrap(c.s,player.s))<380;
+      if(c._hlOn!==on){c._hlOn=on;
+        parts.forEach(function(p){p.visible=on;});}
+    });
   }
   sparks.update(dt);dustPuffs.update(dt);
   // cloth flags wave
@@ -4480,7 +4573,7 @@ function updateFX(dt){
   fountain.geo.attributes.position.needsUpdate=true;
   // sun sprite tracks camera at fixed direction
   if(window.__sunSprite){
-    window.__sunSprite.position.copy(camera.position).add(new THREE.Vector3(-620,330,-380));
+    window.__sunSprite.position.copy(camera.position).add(_sunSpriteOff);
   }
   // boost exhaust particles + tyre dust on hard lane changes
   if(player.mesh&&(game.boosting>0||game.padBoost>0)){
@@ -4620,20 +4713,31 @@ function completeHeroBody(g,type,color){
    alone. Shared by makeCar and the Prius hugger GLB swap. */
 function addTrafficHeadlights(g,lensY,lensZ){
   if(!trafficBeamMat){
-    trafficBeamGeo=shaftConeGeo(2.3,10.8,12,1.5,0.04);
+    trafficBeamGeo=shaftConeGeo(2.3,10.8,10,1.5,0.04);
     trafficPoolGeo=headlightPoolGeo();
+    // FrontSide beam cones (one wall, 1.8x opacity — see lamp
+    // shafts); the flat pool stays DoubleSide (planar).
     trafficBeamMat=softenShaft(new THREE.MeshBasicMaterial({color:0xfff0c8,
       vertexColors:true,transparent:true,opacity:0,
       blending:THREE.AdditiveBlending,depthWrite:false,
-      side:THREE.DoubleSide}));
+      side:THREE.FrontSide}));
     trafficPoolMat=new THREE.MeshBasicMaterial({color:0xffeec4,
       vertexColors:true,transparent:true,opacity:0,
       blending:THREE.AdditiveBlending,depthWrite:false,
       side:THREE.DoubleSide});
+    /* One shared lens-glow material for every car (was a fresh
+       SpriteMaterial per lens — 34 materials to switch between
+       in the transparent pass, all identical). */
+    trafficGlowMat=new THREE.SpriteMaterial({map:bloomTex(),
+      color:0xfff2cc,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false});
     trafficBeamMat.visible=false;trafficPoolMat.visible=false;
-    trafficHeadlightMats.push({mat:trafficBeamMat,base:0.2});
+    trafficGlowMat.visible=false;
+    trafficHeadlightMats.push({mat:trafficBeamMat,base:0.36});
     trafficHeadlightMats.push({mat:trafficPoolMat,base:0.52});
+    trafficHeadlightMats.push({mat:trafficGlowMat,base:0.5});
   }
+  var parts=g.userData.headlightParts=[];
   [-0.68,0.68].forEach(function(x){
     var apex=new THREE.Vector3(x,lensY,lensZ);
     var target=new THREE.Vector3(x*1.32,0.08,lensZ+10.8);
@@ -4642,15 +4746,49 @@ function addTrafficHeadlights(g,lensY,lensZ){
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
       apex.clone().sub(target).normalize());
     beam.name='traffic-headlight-beam';beam.renderOrder=6;g.add(beam);
-    var glow=sourceBloom(0xfff2cc,1.5);
+    parts.push(beam);
+    var glow=new THREE.Sprite(trafficGlowMat);
+    glow.scale.set(1.5,1.5,1);glow.renderOrder=7;
     glow.position.set(x,lensY,lensZ+0.18);
-    glow.material.visible=false;g.add(glow);
-    trafficHeadlightMats.push({mat:glow.material,base:0.5});
+    glow.name='traffic-headlight-glow';g.add(glow);
+    parts.push(glow);
   });
   var hlPool=new THREE.Mesh(trafficPoolGeo,trafficPoolMat);
   hlPool.position.set(0,0.07,lensZ-0.2);
   hlPool.name='traffic-headlight-pool';hlPool.renderOrder=6;g.add(hlPool);
+  parts.push(hlPool);
   g.userData.headlightBeams=2;g.userData.headlightPool=true;
+}
+/* Lit red tail lights for the evening, on EVERY car — traffic,
+   cruisers, both hazard cars and the player's own car (GLB and
+   procedural alike): a red glow sprite at each rear lens, on one
+   shared material registered with the headlight mats so it fades
+   in from dusk and in the tunnel, invisible by day. The sprite
+   sits just behind the rear face, so from the front the body
+   occludes it. Lens materials brighten alongside via
+   applyTailLights, so the lamps themselves light up, not just
+   the halo. */
+function addTailLightGlow(g,lensY,lensZ,lensX){
+  if(!tailGlowMat){
+    tailGlowMat=new THREE.SpriteMaterial({map:bloomTex(),color:0xff2a22,
+      transparent:true,opacity:0,blending:THREE.AdditiveBlending,
+      depthWrite:false});
+    tailGlowMat.visible=false;
+    trafficHeadlightMats.push({mat:tailGlowMat,base:0.85});
+  }
+  [-1,1].forEach(function(s){
+    var glow=new THREE.Sprite(tailGlowMat);
+    glow.scale.set(1.25,1.25,1);glow.renderOrder=7;
+    glow.position.set(s*(lensX||0.68),lensY,lensZ);
+    glow.name='tail-light-glow';g.add(glow);
+  });
+  g.userData.tailGlow=2;
+}
+function applyTailLights(level){
+  tailLensMats.forEach(function(l){
+    l.mat.color.copy(l.base).multiplyScalar(1+1.7*level);});
+  tailEmissiveMats.forEach(function(l){
+    l.mat.emissiveIntensity=l.base+l.gain*level;});
 }
 function makeCar(type,color,opts){
   opts=opts||{};
@@ -4715,6 +4853,9 @@ function makeCar(type,color,opts){
   var chrome=mat(0xd6dbe0,0.32,0.55);
   var redLens=new THREE.MeshBasicMaterial({color:0xc8161f}); // lit lens: reads red in every light
   var ledRed=new THREE.MeshBasicMaterial({color:0xff2430}); // LED strip, always lit
+  // Both brighten past their day red in the evening (applyTailLights)
+  tailLensMats.push({mat:redLens,base:redLens.color.clone()});
+  tailLensMats.push({mat:ledRed,base:ledRed.color.clone()});
   function tailPush(m){if(m.parent!==g)g.add(m);(g.userData.tail=g.userData.tail||[]).push(m);return m;}
   function flatShape(pts,material,z,depth){ // shaped panel facing rear (-z)
     var shape=new THREE.Shape();
@@ -5018,6 +5159,14 @@ function makeCar(type,color,opts){
     var lensZ=type==='gt3'?2.28:(type==='countach'?2.42:(type==='hatch'?2.38:2.4));
     addTrafficHeadlights(g,lensY,lensZ);
   }
+  // Evening tail-light glow at each rear lens — every car, the
+  // player's procedural stand-in included (GLB heroes get theirs
+  // in buildPlayerCar, the Prius hugger at its GLB swap).
+  var tailAt={testarossa:[0.78,-2.54,0.68],gt3:[0.82,-2.46,0.68],
+    countach:[0.82,-2.54,0.68],hatch:[0.85,-2.5,0.74],
+    nsx:[0.73,-2.8,0.61],p1:[1.02,-2.78,0.72],
+    aventador:[0.73,-2.8,0.66]}[type]||[0.75,-2.6,0.68];
+  addTailLightGlow(g,tailAt[0],tailAt[1],tailAt[2]);
   // soft blob shadow to ground the car
   var blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.4),
     new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
@@ -5145,6 +5294,11 @@ function buildPlayerCar(){
       core.rotation.x=-Math.PI/2;core.position.set(p[0],p[1],p[2]-0.6);core.visible=false;g.add(core);flames.push(core);
     });
     g.userData.wheels=wheels;g.userData.flames=flames;g.userData.type=def.type;
+    // Evening tail-light glow at the GLB rear lenses (rear face
+    // z=-2.72 at the normalized 5.2 m length, before hero scale)
+    var tailAt={nsx:[0.72,-2.84,0.62],p1:[0.95,-2.84,0.7],
+      aventador:[0.72,-2.84,0.66]}[def.type];
+    addTailLightGlow(g,tailAt[0],tailAt[1],tailAt[2]);
     player.mesh=g;
   }else{
     player.mesh=makeCar(def.type,def.color,{accent:def.accent,bubu:true,player:true,shiny:true});
@@ -5305,6 +5459,12 @@ try{
         // tail-light band (Material.009, textured + emissive) are
         // the model's own — verify both are present for the test.
         if(m.name==='Material.004')glbState.nsxRearGlass=true;
+        if(m.name==='Material.009'&&m.emissive&&
+           !tailEmissiveMats.some(function(l){return l.mat===m;})){
+          // Tail-light band lights up in the evening: its emissive
+          // (textured red) is turned up from dusk, day unchanged
+          tailEmissiveMats.push({mat:m,base:m.emissiveIntensity,gain:2.0});
+        }
         if(m.name==='Material.009'&&o.geometry){
           o.geometry.computeBoundingBox();
           var bb=o.geometry.boundingBox;
@@ -5399,7 +5559,13 @@ try{
         // window glass (Window material, cleared lens) and the
         // brightened headlight lamp units (LightA).
         if(m.name==='RED_PAINT')glbState.aventadorPaint='#'+m.color.getHexString();
-        if(m.name==='RED_GLASS')glbState.aventadorTail=true;
+        if(m.name==='RED_GLASS'){
+          glbState.aventadorTail=true;
+          // Y tail lights light up in the evening: red emissive
+          // from dusk, intensity 0 by day so the tuned look holds
+          if(m.emissive){m.emissive.setHex(0xff1a1a);m.emissiveIntensity=0;
+            tailEmissiveMats.push({mat:m,base:0,gain:1.6});}
+        }
         if(m.name==='Lamborghini_AventadorSVJRewardRecycled_2019Window_Material')
           glbState.aventadorRearGlass=true;
         if(m.name==='Lamborghini_AventadorSVJRewardRecycled_2019LightA_Material')
@@ -5441,8 +5607,8 @@ var traffic=[];
   var palette=[0x2e7fc4,0xf2f2f2,0x8a2be2,0x20b2aa,0xff7a1a,0x3a3f45,0xc23b8e,0x2e8b57,0xf2c230,0x7a1f16,0x54c8ff,0xd8dde2];
   var types=['testarossa','gt3','countach'];
   for(var i=0;i<13;i++){
-    var t=types[i%3],spd=rr(14.5,20.5);
-    var car={name:null,s:300+i*(TRACK_LEN-380)/13+rr(-25,25),lat:LANES[i%3],latTarget:LANES[i%3],
+    var t=types[i%3],spd=rr(15,20.5);
+    var car={name:null,recycle:true,s:300+i*(TRACK_LEN-380)/13+rr(-25,25),lat:LANES[i%3],latTarget:LANES[i%3],
       speed:spd,base:spd,mesh:makeCar(t,palette[i%palette.length],{accent:0x222222}),
       frame:makeFrame(),laneT:rr(8,16),prevDs:0,passPending:false,passTainted:false,passMinLat:1e9};
     if(LITE&&i%2===1)car.mesh.visible=false;
@@ -5612,6 +5778,7 @@ try{
       new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
     blob.rotation.x=-Math.PI/2;blob.position.y=0.045;g.add(blob);
     addTrafficHeadlights(g,0.62,2.2); // night beams, like all traffic
+    addTailLightGlow(g,0.78,-2.45,0.62); // lit red tail lights, evening
     g.userData.wheels=[];g.userData.flames=[]; // joined meshes, no spin
     g.userData.type='prius';g.userData.prius=true;
     dressHugger(); // sticker + turtle + chevrons back on
@@ -5628,12 +5795,13 @@ var hazardCars=[disabledCar,huggerCar];
 var otherCars=cruisers.concat(traffic,hazardCars);
 
 // Is a lane clear of other (visible) cars, with room ahead and behind?
-function laneFree(car,lane){
+function laneFree(car,lane,back,ahead){
   for(var i=0;i<otherCars.length;i++){
     var o=otherCars[i];
     if(o===car||!o.mesh.visible)continue;
     var gap=dsWrap(o.s,car.s);
-    if(gap>-25&&gap<45&&Math.abs(o.latTarget-lane)<2.2)return false;
+    if(gap>-(back||25)&&gap<(ahead||45)&&
+       Math.abs(o.latTarget-lane)<2.2)return false;
   }
   return true;
 }
@@ -5646,9 +5814,14 @@ function chooseYieldLane(car){
     if(Math.abs(lane-car.lat)<1.2)return;      // staying put is the fallback
     if(Math.abs(lane-player.latTarget)<1.8)return; // never into your path
     if(!laneFree(car,lane))return;
+    var neighbours=0;
+    otherCars.forEach(function(o){
+      if(o!==car&&Math.abs(o.latTarget-lane)<2.2&&
+         Math.abs(dsWrap(o.s,car.s))<70)neighbours++;});
     var score=Math.min(Math.abs(lane-player.latTarget),4.4)*2
              +Math.min(Math.abs(lane-player.lat),4.4)
-             -Math.abs(lane-car.lat)*0.15;     // prefer the nearer clear lane
+             -Math.abs(lane-car.lat)*0.15     // prefer the nearer clear lane
+             -neighbours*1.5; // don't yield into an existing bunch
     if(score>bestScore){bestScore=score;best=lane;}
   });
   return best;
@@ -5667,12 +5840,61 @@ function hazardMergeLane(car,hazard){
   var playerGap=dsWrap(player.s,car.s); // >0 = player ahead of this car
   for(var i=0;i<cands.length;i++){
     var lane=cands[i];
-    if(!laneFree(car,lane))continue;
+    if(!laneFree(car,lane,12,26))continue;
     if(playerGap>-35&&playerGap<20&&Math.abs(lane-player.lat)<2.6)continue;
     if(playerGap>-50&&playerGap<0&&Math.abs(lane-player.latTarget)<1.8)continue;
     return lane;
   }
   return null;
+}
+/* Traffic density: the car count never changes at night (or any
+   other time) — but with 13 traffic cars spread over a 3.3 km
+   loop at 15-20.5 m/s against your 30.5 cruise, the ones you
+   pass fall ever further behind and the rest platoon behind the
+   slowest cars and the hugger, so by the night lap the road
+   ahead is empty a quarter of the time (simulated: cars visible
+   ahead drop ~30% lap 1 -> lap 2). Regular traffic that has
+   fallen >215 m behind you — far out of the forward camera —
+   rejoins 590-940 m ahead in a clear lane, deep in the fog, so
+   the density around you holds all race with the same cars and
+   no extra draw calls. Cruisers (named fellow drivers) and the
+   two hazard cars never recycle.
+   Clusters are not intentional: a recycled car used to rejoin
+   anywhere its own lane was clear, so several cars recycling in
+   quick succession could land abreast as a wall, and faster cars
+   then platooned behind the slowest. Recycle placement now
+   scores candidate slots by clearance from every other car (any
+   lane) and takes the most isolated one, and updateOtherCar
+   overtakes slower leaders instead of queueing behind them, so
+   traffic stays spread along the road. */
+function recycleTraffic(car){
+  var best=null,bestScore=-1e9;
+  for(var tries=0;tries<14;tries++){
+    var candGap=590+Math.random()*350;
+    var ns=(player.s+candGap)%TRACK_LEN;
+    var nl=LANES[Math.floor(Math.random()*3)];
+    var sameClear=1e9,anyClear=1e9;
+    for(var i=0;i<otherCars.length;i++){
+      var o=otherCars[i];if(o===car)continue;
+      var d=Math.abs(dsWrap(o.s,ns));
+      if(d<anyClear)anyClear=d;
+      if(Math.abs(o.lat-nl)<2.2&&d<sameClear)sameClear=d;
+    }
+    if(sameClear<55)continue;
+    /* Isolation wins, but nearer slots break ties: without the
+       distance penalty the most isolated slot is usually the
+       farthest one, and the road ahead empties while you close
+       the extra distance. */
+    var score=Math.min(anyClear,85)+Math.min(sameClear,120)*0.5
+      -(candGap-590)*0.05;
+    if(score>bestScore){bestScore=score;best={s:ns,lat:nl};}
+  }
+  if(!best)return false; // no clear slot this frame; try again next frame
+  car.s=best.s;car.lat=best.lat;car.latTarget=best.lat;
+  car.speed=car.base;
+  car.laneT=rr(8,16);car.passPending=false;car.passTainted=false;
+  car.passMinLat=1e9;car.prevDs=dsWrap(car.s,player.s);
+  return true;
 }
 // One friendly driver: steady pace, holds its lane near the player,
 // yields early when the player comes up behind it, and only ever
@@ -5707,8 +5929,9 @@ function updateOtherCar(car,dt){
         var ho=otherCars[hi];
         if(ho===car||!ho.mesh.visible)continue;
         var hAhead=dsWrap(ho.s,car.s);
-        if(hAhead>0&&hAhead<22&&Math.abs(ho.lat-car.lat)<2.2)
-          hWant=Math.min(hWant,hAhead<11?Math.max(0,ho.speed-1.5):ho.speed);
+        if(hAhead>0&&hAhead<40&&Math.abs(ho.lat-car.lat)<2.2)
+          hWant=Math.min(hWant,Math.max(0,
+            ho.speed+Math.max(-2.5,(hAhead-21)*0.28)));
       }
       car.speed+=(hWant-car.speed)*Math.min(1,dt*1.2);
       car.s=(car.s+car.speed*dt)%TRACK_LEN;
@@ -5724,12 +5947,13 @@ function updateOtherCar(car,dt){
     collide(car);
     return;
   }
+  if(car.recycle&&dsWrap(car.s,player.s)<-215)recycleTraffic(car);
   // Regular traffic merges around a hazard ahead in its lane early,
   // so cars pass the hugger on the right / merge left around the
   // disabled vehicle instead of stacking up behind either one.
   for(var hz=0;hz<hazardCars.length;hz++){
     var hazard=hazardCars[hz],hzGap=dsWrap(hazard.s,car.s);
-    if(hzGap>10&&hzGap<65&&Math.abs(hazard.lat-car.lat)<2.2&&
+    if(hzGap>10&&hzGap<130&&Math.abs(hazard.lat-car.lat)<2.2&&
        car.speed>hazard.speed+2){
       var mergeLane=hazardMergeLane(car,hazard);
       if(mergeLane!==null)car.latTarget=mergeLane;
@@ -5738,6 +5962,38 @@ function updateOtherCar(car,dt){
   }
   var gap=dsWrap(car.s,player.s);              // >0 = ahead of the player
   var dLat=car.lat-player.lat;
+  /* Overtake a slower leader instead of platooning behind it:
+     settled in lane, closing on a car at least ~0.9 m/s slower
+     within 48 m, move to an adjacent clear lane (pass on the
+     left where there is one) — never across the player's path,
+     and never while the player is coming up behind in this lane
+     (making room for the player takes precedence, below). A
+     cooldown after each pass keeps it from weaving. */
+  car.overtakeT=Math.max(0,(car.overtakeT||0)-dt);
+  if(car.overtakeT<=0&&Math.abs(car.lat-car.latTarget)<0.4&&
+     !(gap>0&&gap<42&&Math.abs(dLat)<2.6)){
+    var leader=null,leaderGap=1e9;
+    for(var li=0;li<otherCars.length;li++){
+      var lo=otherCars[li];
+      if(lo===car||!lo.mesh.visible)continue;
+      var lg=dsWrap(lo.s,car.s);
+      if(lg>6&&lg<48&&lg<leaderGap&&Math.abs(lo.lat-car.lat)<2.2){
+        leader=lo;leaderGap=lg;}
+    }
+    if(leader&&car.base>leader.base+0.9){
+      var passLanes=LANES.filter(function(lane){
+        return Math.abs(Math.abs(lane-car.latTarget)-4.4)<0.5;
+      }).sort(function(a,b){return a-b;}); // left lane first
+      for(var pi=0;pi<passLanes.length;pi++){
+        var pl=passLanes[pi];
+        if(gap>-55&&gap<25&&(Math.abs(pl-player.lat)<2.6||
+           Math.abs(pl-player.latTarget)<1.8))continue;
+        if(!laneFree(car,pl,18,40))continue;
+        car.latTarget=pl;car.overtakeT=7;
+        break;
+      }
+    }
+  }
   if(gap>0&&gap<42&&Math.abs(dLat)<2.6){
     // Player coming up behind in (nearly) this lane: make room early.
     car.latTarget=chooseYieldLane(car);
@@ -5764,20 +6020,122 @@ function updateOtherCar(car,dt){
   }
   // Steady cruise speed — no rubber-banding, no chasing boost. The only
   // adjustment is polite car-following so fellow drivers don't tailgate
-  // or overlap each other either.
+  // or overlap each other either: a proportional gap keeper settling
+  // ~21 m behind the leader (not the old 11-22 m tailgate), easing
+  // off earlier and braking gently when really close, so a queue
+  // stretches out instead of bunching into a cluster.
   var want=car.base;
   for(var i=0;i<otherCars.length;i++){
     var o=otherCars[i];
     if(o===car||!o.mesh.visible)continue;
     var gapAhead=dsWrap(o.s,car.s);
-    if(gapAhead>0&&gapAhead<22&&Math.abs(o.lat-car.lat)<2.2)
-      want=Math.min(want,gapAhead<11?Math.max(0,o.speed-1.5):o.speed);
+    if(gapAhead>0&&gapAhead<40&&Math.abs(o.lat-car.lat)<2.2)
+      want=Math.min(want,Math.max(0,
+        o.speed+Math.max(-2.5,(gapAhead-21)*0.28)));
+    /* Anti-abreast: far from the player, the slower of two cars
+       cruising side by side eases off a touch until they
+       separate, so a wall of cars abreast breaks up instead of
+       travelling as a cluster. */
+    if(Math.abs(gap)>70&&Math.abs(gapAhead)<14&&
+       Math.abs(o.lat-car.lat)>2.2&&Math.abs(o.lat-car.lat)<6.5&&
+       (car.base<o.base-0.05||
+        (Math.abs(car.base-o.base)<=0.05&&car.lat<o.lat)))
+      want=Math.min(want,car.base-1.4);
   }
   car.speed+=(want-car.speed)*Math.min(1,dt*1.2);
   car.s=(car.s+car.speed*dt)%TRACK_LEN;
   car.lat+=(car.latTarget-car.lat)*Math.min(1,dt*1.1);
   collide(car);
 }
+/* Traffic-spread simulation: drive both laps at cruise speed down
+   the centre lane through the real updateOtherCar(), and measure
+   how traffic bunches — the most cars ever inside one 50 m stretch
+   of road, the longest same-lane platoon (gaps under 24 m), how
+   often 4+ cars sit in the 70 m ahead of you, and how often the
+   road ahead is empty for 220 m (the density floor). State is
+   saved and restored, so the Info-page test can run it live. */
+function simulateTraffic(){
+  var saveP={s:player.s,lat:player.lat,latTarget:player.latTarget,
+    latVel:player.latVel,speed:player.speed};
+  var saveG={boost:game.boost,overtakes:game.overtakes,
+    bumpCd:game.bumpCd,shake:game.shake,over:game.over,lap:game.lap};
+  var saveC=otherCars.map(function(c){return{s:c.s,lat:c.lat,
+    latTarget:c.latTarget,speed:c.speed,laneT:c.laneT,prevDs:c.prevDs,
+    passPending:c.passPending,passTainted:c.passTainted,
+    passMinLat:c.passMinLat,visible:c.mesh.visible};});
+  player.s=134;player.lat=0;player.latTarget=0;player.latVel=0;
+  game.over=false;game.lap=1;game.bumpCd=0;
+  cruisers[0].s=162;cruisers[0].lat=-4.4;cruisers[0].latTarget=-4.4;
+  cruisers[1].s=186;cruisers[1].lat=4.4;cruisers[1].latTarget=4.4;
+  traffic.forEach(function(c,i){
+    c.s=(300+i*(TRACK_LEN-380)/13)%TRACK_LEN;
+    c.lat=LANES[i%3];c.latTarget=LANES[i%3];});
+  disabledCar.s=DISABLED_S[0];disabledCar.lat=4.4;disabledCar.latTarget=4.4;
+  huggerCar.s=HUGGER_S0;huggerCar.lat=-4.4;huggerCar.latTarget=-4.4;
+  otherCars.forEach(function(c){c.speed=c.base;c.mesh.visible=true;
+    c.passPending=false;c.passTainted=false;c.passMinLat=1e9;});
+  var dt=1/15,steps=Math.ceil(TRACK_LEN*2/30.5/dt),dist=0;
+  var maxCluster=0,maxPlatoon=0,aheadSum=0,samples=0,
+      ahead4=0,empty220=0,clusterGap=0,clusterHazard='';
+  for(var t=0;t<steps;t++){
+    player.speed=30.5;player.lat=0;player.latTarget=0;
+    player.s=(player.s+30.5*dt)%TRACK_LEN;dist+=30.5*dt;
+    if(dist>=TRACK_LEN&&game.lap===1){game.lap=2;
+      disabledCar.s=DISABLED_S[1];}
+    otherCars.forEach(function(c){updateOtherCar(c,dt);});
+    if(t<150)continue; // 10 s warm-up: opening formation settles
+    samples++;
+    var ahead=0,nearest=1e9;
+    otherCars.forEach(function(c){
+      var g=dsWrap(c.s,player.s);
+      if(g>0&&g<70)ahead++;
+      if(g>0&&g<nearest)nearest=g;});
+    aheadSum+=ahead;
+    if(ahead>=4)ahead4++;
+    if(nearest>220)empty220++;
+    var sorted=otherCars.map(function(c){return c.s;})
+      .sort(function(a,b){return a-b;});
+    for(var i=0;i<sorted.length;i++){
+      var n=0;
+      for(var j=0;j<sorted.length;j++)
+        if(dsWrap(sorted[j],sorted[i])>=0&&
+           dsWrap(sorted[j],sorted[i])<50)n++;
+      if(n>maxCluster){maxCluster=n;
+        clusterGap=Math.round(dsWrap(sorted[i],player.s));
+        clusterHazard=Math.abs(dsWrap(sorted[i],huggerCar.s))<70?
+          'hugger':Math.abs(dsWrap(sorted[i],disabledCar.s))<70?
+          'disabled':'';}
+    }
+    LANES.forEach(function(lane){
+      var inLane=otherCars.filter(function(c){
+        return Math.abs(c.lat-lane)<2.2;})
+        .map(function(c){return c.s;}).sort(function(a,b){return a-b;});
+      var chain=1;
+      for(var k=1;k<inLane.length;k++){
+        if(inLane[k]-inLane[k-1]<24){chain++;
+          if(chain>maxPlatoon)maxPlatoon=chain;}
+        else chain=1;
+      }
+    });
+  }
+  var out={maxCluster:maxCluster,maxPlatoon:maxPlatoon,
+    aheadMean:aheadSum/samples,ahead4Frac:ahead4/samples,
+    empty220Frac:empty220/samples,clusterGap:clusterGap,
+    clusterHazard:clusterHazard};
+  player.s=saveP.s;player.lat=saveP.lat;
+  player.latTarget=saveP.latTarget;player.latVel=saveP.latVel;
+  player.speed=saveP.speed;
+  game.boost=saveG.boost;game.overtakes=saveG.overtakes;
+  game.bumpCd=saveG.bumpCd;game.shake=saveG.shake;
+  game.over=saveG.over;game.lap=saveG.lap;
+  otherCars.forEach(function(c,i){var sv=saveC[i];
+    c.s=sv.s;c.lat=sv.lat;c.latTarget=sv.latTarget;c.speed=sv.speed;
+    c.laneT=sv.laneT;c.prevDs=sv.prevDs;c.passPending=sv.passPending;
+    c.passTainted=sv.passTainted;c.passMinLat=sv.passMinLat;
+    c.mesh.visible=sv.visible;});
+  return out;
+}
+window.__bubuTrafficSim=simulateTraffic;
 
 /* ================= Audio (synth) ================= */
 var audio={ctx:null,on:true};
@@ -5994,12 +6352,16 @@ window.__bubuSelect={open:openSelection,choose:chooseCar,start:startDrive,
 /* Test hook: jump the drive to an arc-length position (for
    portrait-viewport screenshots of a landmark without driving
    the whole lap to reach it). */
-window.__bubuTestDrive=function(s,lat,speed){
+window.__bubuTestDrive=function(s,lat,speed,night){
   if(game.selecting)startDrive();
   player.s=((s%TRACK_LEN)+TRACK_LEN)%TRACK_LEN;
   player.lat=lat||0;player.latTarget=lat||0;player.latVel=0;
   player.speed=speed==null?18:speed;
   game.totalDist=Math.max(0,player.s-134);game.lap=1;game.over=false;
+  if(night){ // park at full night (lap 2) for night perf/look checks
+    game.lap=2;game.totalDist=TRACK_LEN*1.45;game.nightToast=true;
+    applyNight(1,true);setLap2Visible(true);
+  }
   camInit=false; // snap the camera behind the car at the new spot
   return{s:Math.round(player.s),lat:player.lat,speed:player.speed};
 };
@@ -6009,10 +6371,53 @@ window.__bubuPortraitTest.viewBellevue=function(){
   return window.__bubuTestDrive((bel.squareS||1871)-110,0,12);
 };
 /* ?portrait&bellevue parks the portrait test frame on the
-   Bellevue approach at load, for screenshot checks. */
+   Bellevue approach at load, for screenshot checks. Deferred
+   until the main loop is running: resetGame() + openSelection()
+   at loop start would otherwise overwrite the jump. */
 if(window.__bubuPortraitTest.active&&
-   /[?&#]bellevue\b/.test(location.search+location.hash))
-  window.__bubuPortraitTest.viewBellevue();
+   /[?&#]bellevue\b/.test(location.search+location.hash)){
+  var belPark=setInterval(function(){
+    if(!window.__bubuGL||!window.__bubuGL.frames)return;
+    clearInterval(belPark);
+    window.__bubuPortraitTest.viewBellevue();
+  },100);
+}
+/* ?portrait&nightbridge parks the portrait test frame on the
+   SR-520 approach at full night (lap 2), paused, for screenshot
+   checks of the night ground lighting. Optional =NN sets the
+   metres before the portal (default 60); &nolamps / &nohead /
+   &noshadow switch one light source off to isolate which one
+   draws a given edge on the road. */
+window.__bubuPortraitTest.viewNightBridge=function(back){
+  if(!window.__bubuPortraitTest.active)enablePortraitTest(390,717);
+  var r=window.__bubuTestDrive(BRIDGE_S0-(back||60),0,30);
+  game.lap=2;game.totalDist=TRACK_LEN*1.45;game.nightToast=true;
+  disabledCar.s=DISABLED_S[1];
+  otherCars.forEach(function(c,i){c.s=(player.s+420+i*45)%TRACK_LEN;});
+  applyNight(1,true);setLap2Visible(true);
+  placeCar(player,0,0);updateFX(1); // headlight placed + full strength
+  var q=location.search+location.hash;
+  if(/nolamps/.test(q))lampGlowMats.forEach(function(l){
+    l.base=0;l.mat.opacity=0;l.mat.visible=false;});
+  if(/nohead/.test(q))headlight.intensity=0;
+  if(/noshadow/.test(q)){sun.castShadow=false;
+    renderer.shadowMap.enabled=false;
+    scene.traverse(function(o){
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(
+        function(m){if(m)m.needsUpdate=true;});});}
+  game.paused=true; // hold the frame; camera/render still run
+  return r;
+};
+var nightBridgeMatch=/[?&#]nightbridge(?:=(\d+))?/.exec(
+  location.search+location.hash);
+if(window.__bubuPortraitTest.active&&nightBridgeMatch){
+  var nbPark=setInterval(function(){
+    if(!window.__bubuGL||!window.__bubuGL.frames)return;
+    clearInterval(nbPark);
+    window.__bubuPortraitTest.viewNightBridge(
+      nightBridgeMatch[1]?+nightBridgeMatch[1]:60);
+  },100);
+}
 
 /* Menu / buttons. The drive pauses the moment the ☰ hamburger
    menu opens — not later, when ⚙ Settings opens — and stays
@@ -6490,6 +6895,15 @@ function optimiseStaticScene(){
     if(o.isInstancedMesh&&!dynamic.has(o))instanced.push(o);});
   __cullStats.instancedBefore=instanced.length;
   instanced.forEach(function(im){
+    /* Lamp shaft cones cull much closer than the city: past
+       ~540 m a shaft is a sub-pixel haze the fog has already
+       eaten, but its chunk still cost a draw call + instanced
+       vertices every frame. Pools and bulb glows keep the full
+       distance — the row of lit pools/dots down the bridge is
+       the night look. */
+    var cullDist=lampGlowMats.some(function(l){
+      return l.mat===im.material&&l.mode==='shaft';})?
+      (PHONE?540:720):0;
     var buckets={},m4=new THREE.Matrix4(),pos=new THREE.Vector3();
     for(var i=0;i<im.count;i++){
       im.getMatrixAt(i,m4);
@@ -6519,7 +6933,7 @@ function optimiseStaticScene(){
       scene.add(part);
       var bs=part.boundingSphere;
       if(bs)cityChunks.push({obj:part,center:bs.center.clone(),
-        radius:bs.radius});
+        radius:bs.radius,dist:cullDist||undefined});
       __cullStats.instancedAfter++;
     });
   });
@@ -6548,71 +6962,81 @@ function optimiseStaticScene(){
    few times a second, not per frame. */
 var cullTimer=0;
 function updateChunkVisibility(){
+  var px=camera.position.x,py=camera.position.y,pz=camera.position.z;
   for(var i=0;i<cityChunks.length;i++){
-    var c=cityChunks[i];
-    c.obj.visible=camera.position.distanceTo(c.center)-c.radius<CHUNK_CULL_DIST;
+    var c=cityChunks[i],dx=px-c.center.x,dy=py-c.center.y,dz=pz-c.center.z;
+    var reach=(c.dist||CHUNK_CULL_DIST)+c.radius;
+    c.obj.visible=dx*dx+dy*dy+dz*dz<reach*reach;
   }
 }
 yield 'Optimising city chunks…';
 optimiseStaticScene();
 updateChunkVisibility();
-yield 'Warming up the jet…';
-/* Pre-warm the Boeing's GPU resources under the loading screen.
-   The model itself is already optimised — mergeGroup(boeingJet)
-   in the optimiser collapses its ~60 built parts into a handful
-   of merged meshes by material, and it casts no shadow. The
-   pause right before it appeared was first-render cost: the jet
-   is visible=false until its trigger, so its merged geometry
-   buffers, window/contrail textures and — worst on iOS — its
-   shader programs (the fog=false airframe variants are used by
-   nothing else in the scene) all compiled and uploaded in the
-   one frame it first entered the frustum, mid-drive. Force one
-   render with the jet visible and frustum culling off here,
-   through the same composer/direct path the game renders with
-   (program variants differ between render targets), so that
-   cost is paid under the loading screen instead. */
-(function prewarmJet(){
-  if(!boeingJet)return;
-  var culled=[];
-  boeingJet.traverse(function(o){
-    if(o.isMesh){culled.push([o,o.frustumCulled]);o.frustumCulled=false;}});
-  boeingJet.visible=true;
-  jetPosAt(JET_LEN/2,boeingJet.position);
-  boeingJet.lookAt(jetPosAt(JET_LEN/2+40,_jetNext));
+yield 'Warming up graphics…';
+/* Pre-warm the whole scene's GPU resources under the loading
+   screen. The short pauses mid-drive were first-render costs
+   paid one chunk / POI / night effect at a time: distance-culled
+   city chunks, sign textures, the lap-2 fleet and aircraft,
+   lamp shafts, headlight/tail-light glows and the jet/UFO are
+   all invisible or out of frustum until you reach them, so
+   their geometry buffers, canvas textures and — worst on iOS —
+   shader program variants compiled and uploaded in the frame
+   they first entered view. (The jet alone was pre-warmed before;
+   the same cost applied to everything else.) Force one render
+   with every object and material visible and frustum culling
+   off, through the same composer/direct path the game renders
+   with (program variants differ between render targets), shadow
+   map included, then restore every visibility flag exactly.
+   The build driver calls this again just before revealing the
+   game, once the async GLB cars (heroes + Prius) have settled,
+   so their programs/textures are warm too. One heavy frame
+   under the loading screen instead of dozens of hitches. */
+function prewarmScene(){
+  var t0=performance.now(),objs=[],matSet=new Set();
+  scene.traverse(function(o){
+    objs.push([o,o.visible,o.frustumCulled]);
+    o.visible=true;
+    if('frustumCulled' in o)o.frustumCulled=false;
+    (Array.isArray(o.material)?o.material:
+      (o.material?[o.material]:[])).forEach(function(m){matSet.add(m);});
+  });
+  var matState=[];
+  matSet.forEach(function(m){matState.push([m,m.visible]);m.visible=true;});
+  if(boeingJet){jetPosAt(JET_LEN/2,boeingJet.position);
+    boeingJet.lookAt(jetPosAt(JET_LEN/2+40,_jetNext));}
+  if(ufoSaucer)ufoPosAt(UFO_LEN/2,ufoSaucer.position);
+  renderer.shadowMap.needsUpdate=true; // depth programs too
   try{
     if(composer)composer.render();else renderer.render(scene,camera);
   }catch(e){}
-  boeingJet.visible=false;
-  culled.forEach(function(p){p[0].frustumCulled=p[1];});
-  var meshes=0,tris=0;
-  boeingJet.traverse(function(o){
-    if(o.isMesh){meshes++;
-      var g=o.geometry;
-      tris+=(g.index?g.index.count:g.attributes.position.count)/3;}});
-  if(window.__bubuJet){
+  var info=renderer.info,prev=window.__bubuPerf;
+  window.__bubuPerf={prewarms:(prev?prev.prewarms:0)+1,
+    prewarmMs:Math.round(performance.now()-t0),
+    programs:info.programs?info.programs.length:0,
+    geometries:info.memory.geometries,textures:info.memory.textures,
+    prewarmCalls:info.render.calls,prewarmTris:info.render.triangles};
+  objs.forEach(function(p){p[0].visible=p[1];p[0].frustumCulled=p[2];});
+  matState.forEach(function(p){p[0].visible=p[1];});
+  updateChunkVisibility();
+  if(boeingJet&&window.__bubuJet){
+    var meshes=0,tris=0;
+    boeingJet.traverse(function(o){
+      if(o.isMesh){meshes++;
+        var g=o.geometry;
+        tris+=(g.index?g.index.count:g.attributes.position.count)/3;}});
     window.__bubuJet.prewarmed=true;
     window.__bubuJet.meshes=meshes;
     window.__bubuJet.tris=Math.round(tris);
   }
-  if(ufoSaucer){
-    var uCulled=[];
-    ufoSaucer.traverse(function(o){
-      if(o.isMesh){uCulled.push([o,o.frustumCulled]);o.frustumCulled=false;}});
-    ufoSaucer.visible=true;
-    ufoPosAt(UFO_LEN/2,ufoSaucer.position);
-    try{
-      if(composer)composer.render();else renderer.render(scene,camera);
-    }catch(e){}
-    ufoSaucer.visible=false;
-    uCulled.forEach(function(p){p[0].frustumCulled=p[1];});
+  if(ufoSaucer&&window.__bubuUfo){
     var uMeshes=0;
     ufoSaucer.traverse(function(o){if(o.isMesh)uMeshes++;});
-    if(window.__bubuUfo){
-      window.__bubuUfo.prewarmed=true;
-      window.__bubuUfo.meshes=uMeshes;
-    }
+    window.__bubuUfo.prewarmed=true;
+    window.__bubuUfo.meshes=uMeshes;
   }
-})();
+}
+window.__bubuPrewarm=prewarmScene;
+prewarmScene();
 yield 'Ready!';
 
 /* ================= Main loop ================= */
@@ -6620,28 +7044,53 @@ resetGame();
 player.speed=20;
 if(!TEST_MODE)openSelection(true); // car selection screen at start
 var hudTimer=1,lastT=performance.now(),elapsed=0,fovCur=68,camInit=false;
-var camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
+var camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),
+    _wantPos=new THREE.Vector3(),_sunOff=new THREE.Vector3(-150,190,-90),
+    _biPos=new THREE.Vector3(),_biNext=new THREE.Vector3();
 var frameMsAvg=0,frameMsN=0;
 function tick(){
   requestAnimationFrame(tick);
   var nowMs=performance.now();var rawMs=nowMs-lastT;
   var dt=Math.min(rawMs/1000,0.05);lastT=nowMs;
-  /* Adaptive step-down: if a phone sustains slow frames after the
-     shader-compile warm-up, drop pixel ratio and shadows in place
-     rather than grinding until iOS kills the context. */
-  if(PHONE&&!glState.downgraded&&glState.frames>60&&rawMs<250){
-    frameMsAvg+=(rawMs-frameMsAvg)/Math.min(60,++frameMsN);
-    if(frameMsN>=90&&frameMsAvg>34){
-      glState.downgraded=true;
-      renderer.setPixelRatio(1);
-      sun.castShadow=false;renderer.shadowMap.enabled=false;
-      scene.traverse(function(o){
-        (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
-          if(m)m.needsUpdate=true;});
-      });
+  /* Adaptive step-down, staged: if a phone sustains slow frames
+     after the shader-compile warm-up, first drop pixel ratio
+     (cheap, no shader recompile) and re-measure; only if it is
+     still slow, drop shadows — toggling shadows recompiles every
+     lit program in one frame, which was itself a big pause, so
+     it is the last resort rather than the first move. Threshold
+     is a 26 ms average over 60 frames: the old 34 ms/90 never
+     fired for the night lap's dips (sustained ~30 fps with dips
+     into the 20s averages under 34), so the safety net sat
+     unused while the frame rate dipped. */
+  if(PHONE&&(glState.downgradeStage||0)<2&&glState.frames>60&&rawMs<250){
+    if(glState.downgradeCooldown>0)glState.downgradeCooldown--;
+    else{
+      frameMsAvg+=(rawMs-frameMsAvg)/Math.min(60,++frameMsN);
+      if(frameMsN>=60&&frameMsAvg>26){
+        glState.downgradeStage=(glState.downgradeStage||0)+1;
+        glState.downgraded=true;
+        frameMsAvg=0;frameMsN=0;glState.downgradeCooldown=30;
+        if(glState.downgradeStage===1){
+          renderer.setPixelRatio(1);
+        }else{
+          sun.castShadow=false;renderer.shadowMap.enabled=false;
+          scene.traverse(function(o){
+            (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+              if(m)m.needsUpdate=true;});
+          });
+        }
+      }
     }
   }
   try{step(dt);}catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message;}
+  /* Frame stats for perf checks (day vs night draw calls/tris,
+     frame-time average): renderer.info counts the shadow pass
+     too, so this is the whole GPU submission. Invisible in play. */
+  var fs=window.__bubuFrame||(window.__bubuFrame={msAvg:0});
+  fs.calls=renderer.info.render.calls;fs.tris=renderer.info.render.triangles;
+  fs.msAvg+=((rawMs<250?rawMs:250)-fs.msAvg)*0.05;
+  fs.night=nightT;fs.tier=glState.tier;
+  fs.dpr=renderer.getPixelRatio();fs.stage=glState.downgradeStage||0;
 }
 function step(dt){
   if(!game.paused)elapsed+=dt; // hamburger/settings/info pause freezes the world clock
@@ -6781,7 +7230,7 @@ function step(dt){
       b.mesh.visible=b.dir===monoDir;
       if(b.glow)b.glow.visible=b.dir===monoDir;
       var beamNight=Math.max(0,(nightT-0.35)/0.65);
-      b.mat.opacity=0.16*beamNight;
+      b.mat.opacity=0.29*beamNight;
       if(b.glowMat)b.glowMat.opacity=0.55*beamNight;
     });
     var doorTarget=monoState==='dwell'?1:0;
@@ -6803,7 +7252,7 @@ function step(dt){
       if(wantMode!==biplaneMode){
         biplaneMode=wantMode;biplaneFrom.copy(biplane.position);biplaneBlend=0;
       }
-      var bPos=new THREE.Vector3(),bNext=new THREE.Vector3(),bBank=0.42;
+      var bPos=_biPos,bNext=_biNext,bBank=0.42;
       if(biplaneMode==='flyover'){
         var fly=biplaneFlyover(bridgeRel),fly2=biplaneFlyover(bridgeRel+18);
         frameAt(player.s+fly.ahead,biplaneFrame);
@@ -6897,7 +7346,7 @@ function step(dt){
       height=sel?(portraitSel?3.1:2.7):6.6;
   var sway=sel?(REDUCED?(portraitSel?0.9:1.7)
     :Math.sin(elapsed*0.4)*(portraitSel?1.15:2.1)):0; // slow rear 3/4 sway
-  var wantPos=f.pos.clone().addScaledVector(f.tan,-back).addScaledVector(f.right,player.lat+sway);
+  var wantPos=_wantPos.copy(f.pos).addScaledVector(f.tan,-back).addScaledVector(f.right,player.lat+sway);
   wantPos.y=f.pos.y+height;
   if(!camInit){camPos.copy(wantPos);camInit=true;}
   camPos.lerp(wantPos,Math.min(1,dt*(sel?3.4:7)));
@@ -6914,9 +7363,15 @@ function step(dt){
   if(bloomPass&&!LITE)bloomPass.strength+=(((game.boosting>0||game.padBoost>0)?0.42:0.2)+nightT*0.3-bloomPass.strength)*Math.min(1,dt*5);
   fovCur+=(fovWant-fovCur)*Math.min(1,dt*4);
   if(Math.abs(fovCur-camera.fov)>0.05){camera.fov=fovCur;camera.updateProjectionMatrix();}
-  /* sun shadow follows the player */
-  sun.position.copy(player.mesh.position).add(new THREE.Vector3(-150,190,-90));
-  sun.target.position.copy(player.mesh.position);
+  /* Sun shadow follows the player, re-rendered every other frame
+     (shadowMap.autoUpdate is off): the sun only moves on frames
+     the map re-renders, so shadows stay world-stable between
+     updates instead of shimmering by one frame of travel. */
+  if(!renderer.shadowMap.enabled||glState.frames%2===0){
+    sun.position.copy(player.mesh.position).add(_sunOff);
+    sun.target.position.copy(player.mesh.position);
+    if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+  }
   hudTimer+=dt;
   if(hudTimer>0.1){hudTimer=0;updateHUD();}
   cullTimer-=dt;
@@ -7418,6 +7873,12 @@ function runTrackTest(){
       return c.mesh.userData.headlightBeams===2&&c.mesh.userData.headlightPool;})&&
     trafficHeadlightMats.length>=4&&trafficHeadlightMats.every(function(l){
       return l.mat.visible&&l.mat.opacity>0.05;});
+  var nightTailLights=otherCars.every(function(c){
+      return c.mesh.userData.tailGlow===2;})&&
+    player.mesh&&player.mesh.userData.tailGlow===2&&
+    tailGlowMat&&tailGlowMat.visible&&tailGlowMat.opacity>0.05&&
+    tailLensMats.length>=2&&tailLensMats.every(function(l){
+      return l.mat.color.r>l.base.r*1.5;});
   var nightHeadlight=headlightTarget(false);
   var nightSkyDark=sky.material.uniforms.top.value.r<0.05&&
     sky.material.uniforms.top.value.b<0.2;
@@ -7443,6 +7904,7 @@ function runTrackTest(){
     lampGlowMats[3].base>0.7&&lampGlowMats[3].base<0.85&&
     lampLight.bloomRadius>=2.2&&lampLight.poolLength>19&&
     lampLight.poolLength>lampLight.poolWidth*2.5&&lampLight.poolBase<0.34&&
+    lampLight.poolPitched&&lampLight.maxPoolGrade>0.03&&
     lampGlowMats.every(function(l){
       return !l.mat.visible&&l.mat.opacity===0;}),
     lampGlowCount+' lamps with a spherical glow (radius '+
@@ -7451,13 +7913,22 @@ function runTrackTest(){
     'of the closest lane in front, at 2x strength, + lane pools '+
     Math.round(lampLight.poolLength||0)+' m long along the road x '+
     Math.round(lampLight.poolWidth||0)+' m wide (2x longer, not wider, '+
-    'cosine-diffused), faded in from dusk · not drawn in lap-1 day');
+    'cosine-diffused, pitched with the road grade so a slope '+
+    'never clips one side into a straight edge), faded in from '+
+    'dusk · not drawn in lap-1 day');
   check('Other cars have headlights at night',
     nightTrafficLights&&trafficHeadlightMats.every(function(l){
       return !l.mat.visible&&l.mat.opacity===0;}),
     otherCars.length+' other cars each with twin beam cones, a lit '+
     'pool ahead of the nose and lens glow, on from dusk (and in the '+
     'tunnel), off in lap-1 day');
+  check('All cars have lit red tail lights in the evening',
+    nightTailLights&&tailGlowMat&&!tailGlowMat.visible&&
+    tailGlowMat.opacity===0&&tailLensMats.every(function(l){
+      return Math.abs(l.mat.color.r-l.base.r)<0.001;}),
+    'every car — traffic, cruisers, hazard cars and your own — '+
+    'with a red glow at each rear lens and the lens materials '+
+    'brightened, on from dusk (and in the tunnel), off in lap-1 day');
   check('Lap 1 day brighter, headlights off in day',
     sun.intensity>1.35&&renderer.toneMappingExposure>1.05&&
     headlightTarget(false)===0&&headlightTarget(true)===230&&
@@ -7864,6 +8335,108 @@ function runTrackTest(){
     __cullStats.instancedBefore+' -> '+__cullStats.instancedAfter+
     ' per-chunk, materials '+__cullStats.materialsBefore+' -> '+
     __cullStats.materialsAfter+')');
+  var perf=window.__bubuPerf||{};
+  check('Graphics pre-warmed under the loading screen',
+    perf.prewarms>=1&&perf.programs>10&&perf.geometries>50&&
+    perf.textures>10,
+    'whole scene force-rendered once before reveal ('+
+    perf.prewarmMs+' ms, '+perf.prewarmCalls+' draw calls, '+
+    Math.round((perf.prewarmTris||0)/1000)+'k tris) so shader '+
+    'programs ('+perf.programs+'), geometry buffers ('+
+    perf.geometries+') and textures ('+perf.textures+') for '+
+    'chunks, POIs, night effects and GLB cars compile/upload '+
+    'under the loading screen, not as short pauses mid-drive · '+
+    'shadow map re-renders every other frame · adaptive '+
+    'step-down drops pixel ratio before shadows');
+  check('Night glow single-sided + distance-culled',
+    lampGlowMats.length===4&&lampGlowMats.every(function(l){
+      return l.mode==='pool'||l.mat.side===THREE.FrontSide;})&&
+    otherCars.every(function(c){
+      var p=c.mesh.userData.headlightParts;
+      return p&&p.length===5;})&&
+    cityChunks.some(function(c){return c.dist&&c.dist<CHUNK_CULL_DIST;}),
+    'lamp/searchlight/traffic beam cones shade one wall at 1.8x '+
+    'opacity instead of both walls (the night overdraw), lamp '+
+    'shaft chunks cull at '+(PHONE?540:720)+' m, traffic '+
+    'headlight kits draw only within 380 m, opacity-0 day/night '+
+    'effects are visible=false, adaptive step-down fires at a '+
+    '26 ms average so night dips actually trigger it');
+  /* Traffic density: same cars day and night, and regular
+     traffic left far behind rejoins far ahead so the night lap
+     is not emptier than lap 1. Simulated through the real
+     updateOtherCar(), state restored after. */
+  var densityOk=false,densityDetail='';
+  try{
+    var rc=traffic[0],cruiser=cruisers[0];
+    var saveRc={s:rc.s,lat:rc.lat,latTarget:rc.latTarget,speed:rc.speed,
+      passPending:rc.passPending,passTainted:rc.passTainted,
+      passMinLat:rc.passMinLat,prevDs:rc.prevDs,laneT:rc.laneT};
+    var saveCr={s:cruiser.s,lat:cruiser.lat,latTarget:cruiser.latTarget,
+      speed:cruiser.speed,prevDs:cruiser.prevDs,laneT:cruiser.laneT,
+      passPending:cruiser.passPending,passTainted:cruiser.passTainted,
+      passMinLat:cruiser.passMinLat};
+    var savePS=player.s,savePLat=player.lat,savePLatT=player.latTarget;
+    player.s=1000;player.lat=0;player.latTarget=0;
+    rc.s=(player.s-400+TRACK_LEN)%TRACK_LEN;rc.lat=0;rc.latTarget=0;
+    updateOtherCar(rc,1/30);
+    var rcGap=dsWrap(rc.s,player.s);
+    var rcLaneClear=otherCars.every(function(o){
+      return o===rc||Math.abs(o.lat-rc.lat)>=2.2||
+        Math.abs(dsWrap(o.s,rc.s))>=40;});
+    var recycled=rcGap>560&&rcGap<980&&
+      LANES.some(function(l){return Math.abs(l-rc.lat)<0.5;})&&
+      rcLaneClear;
+    cruiser.s=(player.s-400+TRACK_LEN)%TRACK_LEN;
+    cruiser.lat=4.4;cruiser.latTarget=4.4;
+    updateOtherCar(cruiser,1/30);
+    var cruiserStays=dsWrap(cruiser.s,player.s)<-300;
+    densityOk=traffic.length===13&&otherCars.length===17&&
+      recycled&&cruiserStays&&
+      otherCars.every(function(c){return LITE||c.mesh.visible;});
+    densityDetail=otherCars.length+' other cars (13 traffic + 2 '+
+      'cruisers + hugger + disabled) — the count is the same at '+
+      'night as in the day, nothing is removed after dark; '+
+      'traffic left >215 m behind rejoins '+Math.round(rcGap)+
+      ' m ahead in the most isolated clear slot (deep in the '+
+      'fog, never abreast of another car), so density around '+
+      'you holds on the night lap instead of platooning away · '+
+      'cruisers and hazard cars never recycle · lit red tail '+
+      'lights make them read at night';
+    rc.s=saveRc.s;rc.lat=saveRc.lat;rc.latTarget=saveRc.latTarget;
+    rc.speed=saveRc.speed;rc.passPending=saveRc.passPending;
+    rc.passTainted=saveRc.passTainted;rc.passMinLat=saveRc.passMinLat;
+    rc.prevDs=saveRc.prevDs;rc.laneT=saveRc.laneT;
+    cruiser.s=saveCr.s;cruiser.lat=saveCr.lat;
+    cruiser.latTarget=saveCr.latTarget;cruiser.speed=saveCr.speed;
+    cruiser.prevDs=saveCr.prevDs;cruiser.laneT=saveCr.laneT;
+    cruiser.passPending=saveCr.passPending;
+    cruiser.passTainted=saveCr.passTainted;
+    cruiser.passMinLat=saveCr.passMinLat;
+    player.s=savePS;player.lat=savePLat;player.latTarget=savePLatT;
+  }catch(e){densityDetail='error: '+(e&&e.message||e);}
+  check('Traffic density holds all race, night included',
+    densityOk,densityDetail);
+  /* Clusters are not intentional: faster cars used to platoon
+     behind the slowest, recycled cars could rejoin abreast as a
+     wall, and queues stacked behind the hazards. Simulated over
+     both laps through the real updateOtherCar(): overtaking,
+     ~21 m following gaps, anti-abreast easing, early hazard
+     merges and isolated recycle slots keep traffic spread. */
+  var spread=simulateTraffic();
+  check('Traffic stays spread out, no clusters',
+    spread.maxCluster<=5&&spread.maxPlatoon<=3&&
+    spread.aheadMean>0.6&&spread.ahead4Frac<0.04&&
+    spread.empty220Frac<0.12,
+    'both laps simulated at cruise: at most '+spread.maxCluster+
+    ' cars ever inside one 50 m stretch, longest same-lane '+
+    'platoon '+spread.maxPlatoon+', '+
+    spread.aheadMean.toFixed(2)+' cars in the 70 m ahead on '+
+    'average, 4+ ahead '+(spread.ahead4Frac*100).toFixed(1)+
+    '% of the time, road empty for 220 m '+
+    (spread.empty220Frac*100).toFixed(1)+'% of the time — '+
+    'drivers overtake slower cars instead of queueing, follow '+
+    'at ~21 m, ease off rather than cruise abreast, merge '+
+    'around hazards early, and rejoin in isolated slots');
   check('Loading screen dismissed after chunked build',
     !document.getElementById('loading')||
     document.getElementById('loading').classList.contains('done'),
@@ -8059,11 +8632,16 @@ tick();
       status.textContent='Warming up graphics…';
       var waitStart=performance.now();
       (function waitFrames(){
-        var g=window.__bubuGL,glb=window.__bubuGLB;
+        var g=window.__bubuGL,glb=window.__bubuGLB,prius=window.__bubuPrius;
         var framesOk=!!(g&&g.frames>=3);
-        var glbOk=!glb||glb.settled;
+        /* Prius too: its swap-in mid-drive used to compile/upload
+           on first sight of the hugger. Same 12 s cap. */
+        var glbOk=(!glb||glb.settled)&&(!prius||prius.settled);
         var elapsed=performance.now()-waitStart;
         if((framesOk&&glbOk)||elapsed>12000||(!framesOk&&elapsed>6000)){
+          /* Final pre-warm now the async GLB cars are in the scene,
+             still under the loading screen (see prewarmScene). */
+          try{if(window.__bubuPrewarm)window.__bubuPrewarm();}catch(e){}
           window.__bubuRevealed=true;
           overlay.classList.add('done');
           setTimeout(function(){if(overlay.parentNode&&!(g&&g.reloading))

@@ -62,8 +62,27 @@
    traffic cones now taper wholly inside the disabled vehicle's own
    right lane. v11: loading screen gains a version stamp at the
    bottom — "v44 · Updated Dec 16, 2026" — so the build on the phone is
-   identifiable at a glance. */
-var CACHE = "bubu-car-v11";
+   identifiable at a glance. v12: evening red tail lights on all cars
+   (traffic, cruisers, disabled car, Prius hugger, player heroes +
+   stand-ins — red glow at both rear lenses, lens materials brighten,
+   fade in from dusk, on in the tunnel, off in lap-1 day); GPU
+   pre-warm under the loading screen (50 shader programs, ~1900
+   geometry buffers, 89 textures, heroes + Prius waited for); shadow
+   map re-renders every other frame; adaptive step-down drops pixel
+   ratio before the shadow toggle; night traffic density held — same
+   17 other cars, traffic left >260 m behind rejoins 650-1000 m ahead
+   in a clear lane; street-lamp light pools pitched with the road
+   grade (harsh cutoff fixed, fade symmetrically); traffic clusters
+   fixed — cars overtake slower leaders, follow at ~21 m, ease off
+   instead of cruising abreast, merge around hazards earlier, rejoin
+   in isolated slots; night frame-rate fix — beam cones single-sided
+   at 1.8x opacity, lamp shaft chunks cull at 540 m, traffic
+   headlight kits draw only within 380 m with one shared lens-glow
+   material, opacity-0 effects are visible=false, leaner cone
+   geometry, adaptive step-down now fires at a 26 ms average over 60
+   frames (night draw calls down ~55-60, now within ~5 of day);
+   loading-screen stamp now reads v47. */
+var CACHE = "bubu-car-v12";
 var SHELL = [
   "./",
   "./index.html",
