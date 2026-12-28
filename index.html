@@ -208,7 +208,7 @@
 </style>
 </head>
 <body>
-<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div><div id="loadingVersion">v47 · Updated Dec 16, 2026</div></div>
+<div id="loading"><div id="loadingTitle">BUBU CAR</div><div id="loadingSub">SEATTLE CRUISE</div><div id="loadingBarWrap"><div id="loadingBar"></div></div><div id="loadingStatus">Loading…</div><div id="loadingVersion">v48 · Updated Dec 28, 2026</div></div>
 <div id="game"></div><div id="vignette"></div>
 
 <div id="hud">
@@ -253,7 +253,7 @@
       <button class="toggleBtn" id="soundBtn" aria-pressed="true">On</button>
     </div>
     <div class="settingRow">
-      <div class="settingName">📱 Gyro steering</div>
+      <div class="settingName">📱 Gyro steer + boost</div>
       <button class="toggleBtn" id="gyroBtn" aria-pressed="false">Off</button>
     </div>
     <p id="gyroStatus" aria-live="polite"></p>
@@ -265,8 +265,8 @@
     <h1>BUBU CAR</h1><h2>SEATTLE CRUISE</h2>
     <p>Your car auto-drives and holds its lane. <b>Drag</b> left / right to steer and change lanes — or <b>tap the lane beside you</b> to steer that way — double-tap a side to cross two lanes. Let go and it settles back into a lane.</p>
     <p>The other cars are just out cruising too. They hold their lane, keep a steady pace, and make room when you come up behind them — nobody is racing you or trying to bump you. A friendly pass only counts once you have fully cleared the other car without touching it, and bumping into one costs you half your boost meter — so pass kindly! Watch for road hazards, too: a disabled vehicle with its hazard flashers on and cones out (it is in a different spot on each lap — on the SR-520 bridge on lap 1, downtown on lap 2), and a true Seattle specialty, a left-lane hugger: always the same white Toyota Prius with a 🐢 turtle floating over it, cruising slowly in the far-left lane and never moving over. Pass it on the right, cleanly, and the risk pays double: +40% boost.</p>
-    <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20% (a clean pass on the white Prius left-lane hugger adds double, 40%). Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
-    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights and glowing red tail lights on every car, and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu.</p>
+    <p><b>Drag forward</b> (swipe up) or <b>double-tap your car</b> (screen centre) to boost (Space / ↑ on keyboard). With gyro on, <b>tilt the phone forward</b> (top away from you) to boost instead — once per tilt: bring the phone back toward level before tilting again, holding it tilted won't keep firing. Boosting spends the meter, so you can't boost non-stop — but it refills by itself (full in 20 seconds) and every friendly pass adds 20% (a clean pass on the white Prius left-lane hugger adds double, 40%). Driving over a boost pad adds meter and gives an instant speed boost — pads stay put, ready again next lap.</p>
+    <p>A relaxed 2-lap cruise with no time limit. Lap 1 is golden-hour day; lap 2 runs dusk into night — different boats and aircraft, the light rail coming the other way, searchlights, stars, lit windows, street-lamp light shafts, headlights and glowing red tail lights on every car, and glowing signs. Just enjoy Seattle and use your boost! Pick your car — Honda NSX, McLaren P1, or Lamborghini Aventador — at the start; ↺ Restart in the ☰ menu (or DRIVE AGAIN after the cruise) takes you back to car selection. Sound and the experimental gyro steering live in ⚙ Settings in the ☰ menu, and the gyro choice is remembered for your next run.</p>
     <p>Route: Alaskan Way → Seattle Center (Space Needle, MoPOP, International Fountain, Climate Pledge Arena + monorail, all on your right) → Queen Anne hill climb (hot-air balloons, paragliders, Kerry Park viewpoint, and the Fremont Troll under his Aurora Bridge deck on the final turn) → SR-520 Floating Bridge (biplane flyover, sailboats + kayak flotillas beside the deck) → Bellevue Collection (Bellevue Square, Lincoln Square, Bellevue Place, skybridges and the Downtown Park waterfall) while the light rail pulls away and stops at Eastside station → shortly after it stops, a Boeing wide-body comes out and climbs across the clear sky high over the downtown towers on one straight flight while the light-rail guideway crosses overhead (on the night lap, a glowing UFO saucer comes out about five seconds earlier instead, darting erratically across the sky from right to left) → Downtown → Stadium → I-90 Tunnel.</p>
     <button class="cta" id="infoClose">DRIVE!</button>
     <details class="infoAcc" id="testInfo">
@@ -6337,7 +6337,7 @@ function startDrive(){
   }
   game.selecting=false;game.started=true;
   if(typeof settings!=='undefined'&&settings.gyro){
-    gyroNeutral=null;gyroRaw=0;gyroSmooth=0;}
+    gyroNeutral=null;gyroRaw=0;gyroSmooth=0;gyroBoostLatched=false;}
   document.body.classList.remove('selecting');
   document.getElementById('selectOverlay').classList.remove('show');
   if(selectFirstStart){resetGame();popup('GO!','#7dff8a');}
@@ -6452,20 +6452,44 @@ function resetToSelection(){
 }
 document.getElementById('restartBtn').addEventListener('click',resetToSelection);
 /* Gear settings: sound lives here now, plus experimental gyro
-   steering (default off). Gyro is deliberately gentle so it never
-   feels twitchy: a 4° dead zone around the calibrated hold, full
-   lock only at 28° of tilt, a soft power curve in between, and
-   low-pass smoothing before it reaches the lane-keep spring. The
-   hold you are in when you turn it on (or tap DRIVE) becomes
-   neutral — tilt left to steer left, right to steer right, level
-   to settle back to the middle of the road. While it is on it
-   replaces drag/tap steering (boost gestures still work).
-   Tilt is measured as physical roll of the screen (see
-   gyroTiltFromEvent), so the dead zone and full-lock sway are
-   the same in portrait and landscape — no wider sway in
-   landscape. */
+   steering (default off, but the choice is persisted in
+   localStorage and re-applied at startup, so it survives a
+   reload and carries across runs). Gyro is deliberately gentle
+   so it never feels twitchy: a 4° dead zone around the
+   calibrated hold, full lock only at 28° of tilt, a soft power
+   curve in between, and low-pass smoothing before it reaches
+   the lane-keep spring. The hold you are in when you turn it on
+   (or tap DRIVE) becomes neutral — tilt left to steer left,
+   right to steer right, level to settle back to the middle of
+   the road. While it is on it replaces drag/tap steering (boost
+   gestures still work), and tilting the phone forward (top away
+   from you) fires one boost: the tilt must come back toward
+   neutral before it can fire again, so holding the phone tilted
+   never keeps firing as the meter refills (see gyroBoostNext).
+   Tilt is measured as physical roll/pitch of the screen (see
+   gyroOrientationFromEvent), so the dead zone, full-lock sway
+   and boost tilt are the same in portrait and landscape — no
+   wider sway in landscape. */
 var settings={gyro:false};
+var SETTINGS_KEY='bubu-car-settings-v1';
 var gyroNeutral=null,gyroRaw=0,gyroSmooth=0,gyroListening=false;
+var gyroBoostLatched=false,gyroStartToken=0;
+var gyroPermAsking=false,gyroPermDenied=false;
+function saveSettings(){
+  try{window.localStorage.setItem(SETTINGS_KEY,
+    JSON.stringify({gyro:!!settings.gyro}));}
+  catch(e){/* storage unavailable: choice stays session-only */}
+}
+function loadSettings(){
+  var raw=null;
+  try{raw=window.localStorage.getItem(SETTINGS_KEY);}
+  catch(e){return;}
+  if(!raw)return;
+  try{
+    var data=JSON.parse(raw);
+    if(data&&data.gyro===true)settings.gyro=true;
+  }catch(e){/* corrupt settings: fall back to gyro off */}
+}
 var soundBtn=document.getElementById('soundBtn');
 var gyroBtn=document.getElementById('gyroBtn');
 var gyroStatus=document.getElementById('gyroStatus');
@@ -6482,8 +6506,9 @@ function gyroNormFor(diffDeg){ // tilt past neutral -> -1..1 steering
   var x=Math.min(1,(a-4)/24); // full lock at 28 degrees
   return (diffDeg<0?-1:1)*Math.pow(x,1.35); // gentle centre, firmer edges
 }
-/* Steering tilt in degrees of physical screen roll (+ = right
-   side down), identical in every orientation.
+/* Tilt in degrees of physical screen roll (+ = right side down)
+   and pitch (+ = top toward you, so tilting forward — top away
+   from you — makes pitch drop), identical in every orientation.
    The old reading took gamma in portrait and beta in landscape.
    Those Euler angles are not roll: at a typical 45° reclined
    hold a 4° physical roll reads 4.0° of gamma but only 2.8° of
@@ -6494,10 +6519,11 @@ function gyroNormFor(diffDeg){ // tilt past neutral -> -1..1 steering
    beta/gamma, up in device coords is
    (-cos(beta)sin(gamma), sin(beta), cos(beta)cos(gamma));
    screen right/up in device coords follow the orientation
-   angle, and the roll is the angle of that projection from
-   screen-up. A degree of roll then reads a degree in portrait
-   and landscape alike, at any recline. */
-function gyroTiltFromEvent(e,angOverride){
+   angle, roll is the angle of that projection from screen-up
+   and pitch its angle from screen-out. A degree of tilt then
+   reads a degree in portrait and landscape alike, at any
+   recline. */
+function gyroOrientationFromEvent(e,angOverride){
   if(!e||typeof e.beta!=='number'||typeof e.gamma!=='number'||
      !isFinite(e.beta)||!isFinite(e.gamma))return null;
   var ang=0;
@@ -6507,6 +6533,7 @@ function gyroTiltFromEvent(e,angOverride){
   else if(typeof window.orientation==='number')ang=window.orientation;
   var b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
   var ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b); // up, device x/y
+  var uz=Math.cos(b)*Math.cos(g);                 // up, out of screen
   var rx,ry,uxx,uyy; // screen right / screen up, in device x/y
   if(ang===90){rx=0;ry=-1;uxx=1;uyy=0;}        // landscape, top pointing left
   else if(ang===-90||ang===270){rx=0;ry=1;uxx=-1;uyy=0;}
@@ -6514,45 +6541,85 @@ function gyroTiltFromEvent(e,angOverride){
   else{rx=1;ry=0;uxx=0;uyy=1;}                 // portrait
   var alongRight=ux*rx+uy*ry,alongUp=ux*uxx+uy*uyy;
   if(Math.hypot(alongRight,alongUp)<0.08)return null; // screen near-flat: roll undefined
-  return -Math.atan2(alongRight,alongUp)*180/Math.PI;
+  return{
+    roll:-Math.atan2(alongRight,alongUp)*180/Math.PI,
+    pitch:Math.atan2(alongUp,uz)*180/Math.PI
+  };
+}
+function gyroTiltFromEvent(e,angOverride){
+  var o=gyroOrientationFromEvent(e,angOverride);
+  return o?o.roll:null;
+}
+function gyroPitchFromEvent(e,angOverride){
+  var o=gyroOrientationFromEvent(e,angOverride);
+  return o?o.pitch:null;
+}
+/* Tilt-forward boost, one shot per tilt. forwardDeg is how far
+   the top of the phone has tipped away from the calibrated hold
+   (+ = forward). Crossing 18° fires once and latches; the latch
+   only re-arms once the phone comes back to within 8° of
+   neutral, so staying tilted — through the boost, the meter
+   refilling, anything — never fires again. The 18/8 gap is
+   hysteresis: jitter around either edge can't double-fire.
+   Pure state step so the self-test can walk the whole sequence. */
+var GYRO_BOOST_TILT=18,GYRO_BOOST_REARM=8;
+function gyroBoostNext(latched,forwardDeg){
+  if(latched)return{latched:forwardDeg>GYRO_BOOST_REARM,fire:false};
+  if(forwardDeg>=GYRO_BOOST_TILT)return{latched:true,fire:true};
+  return{latched:false,fire:false};
 }
 /* Rotating the phone re-centres the dead zone on the new hold,
    so portrait and landscape share the same centred dead zone
    instead of carrying the old orientation's neutral across. */
 function gyroRecalibrate(){
-  if(settings.gyro){gyroNeutral=null;gyroRaw=0;gyroSmooth=0;}
+  if(settings.gyro){
+    gyroNeutral=null;gyroRaw=0;gyroSmooth=0;gyroBoostLatched=false;}
 }
 addEventListener('orientationchange',gyroRecalibrate);
 if(window.screen&&screen.orientation&&screen.orientation.addEventListener)
   screen.orientation.addEventListener('change',gyroRecalibrate);
 function onDeviceOrientation(e){
-  var tilt=gyroTiltFromEvent(e);
-  if(tilt===null)return;
+  var tilt=gyroOrientationFromEvent(e);
+  if(!tilt)return;
   if(gyroNeutral===null){ // first reading = the comfortable hold
-    gyroNeutral=tilt;gyroRaw=0;
+    gyroNeutral=tilt;gyroRaw=0;gyroBoostLatched=false;
     setGyroStatus(''); // toggle shows On; no status line needed
     return;
   }
-  var diff=((tilt-gyroNeutral+540)%360)-180;
-  gyroRaw=gyroNormFor(diff);
+  var dRoll=((tilt.roll-gyroNeutral.roll+540)%360)-180;
+  gyroRaw=gyroNormFor(dRoll);
+  /* Tilt forward to boost: pitch drops as the top tips away, so
+     forward tilt past neutral is -dPitch. One shot per tilt —
+     the latch is consumed even if tryBoost can't fire right now
+     (paused, selecting, meter still charging), so holding the
+     tilt never queues a boost for later; it must come back
+     toward neutral and tilt again. */
+  var dPitch=((tilt.pitch-gyroNeutral.pitch+540)%360)-180;
+  var step=gyroBoostNext(gyroBoostLatched,-dPitch);
+  gyroBoostLatched=step.latched;
+  if(step.fire)tryBoost();
 }
 function startGyro(){
   settings.gyro=true;
-  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;
+  saveSettings();
+  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;gyroBoostLatched=false;
   if(!gyroListening){
     addEventListener('deviceorientation',onDeviceOrientation);
     gyroListening=true;
   }
   refreshSettingsUI();
   setGyroStatus('Calibrating…');
+  var token=++gyroStartToken;
   setTimeout(function(){
-    if(settings.gyro&&gyroNeutral===null)
+    if(token===gyroStartToken&&settings.gyro&&gyroNeutral===null)
       setGyroStatus('No motion readings — gyro needs a phone sensor.');
   },3500);
 }
 function stopGyro(){
   settings.gyro=false;
-  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;
+  saveSettings();
+  gyroNeutral=null;gyroRaw=0;gyroSmooth=0;gyroBoostLatched=false;
+  gyroPermDenied=false;
   if(gyroListening){
     removeEventListener('deviceorientation',onDeviceOrientation);
     gyroListening=false;
@@ -6577,11 +6644,11 @@ gyroBtn.addEventListener('click',function(){
     DeviceOrientationEvent.requestPermission().then(function(result){
       if(result==='granted')startGyro();
       else{
-        settings.gyro=false;refreshSettingsUI();
+        settings.gyro=false;saveSettings();refreshSettingsUI();
         setGyroStatus('Motion permission not granted.');
       }
     }).catch(function(){
-      settings.gyro=false;refreshSettingsUI();
+      settings.gyro=false;saveSettings();refreshSettingsUI();
       setGyroStatus('Motion permission not granted.');
     });
   }else startGyro();
@@ -6608,7 +6675,35 @@ function closeSettings(){
 }
 document.getElementById('settingsBtn').addEventListener('click',openSettings);
 document.getElementById('settingsClose').addEventListener('click',closeSettings);
+/* Persisted-on after a reload: if iOS has not already granted
+   motion access for this site, no readings arrive until a tap
+   asks — so the first tap anywhere (DRIVE!, the menu…) requests
+   it. Once readings flow, gyroNeutral is set and this never asks
+   again; a denial is not nagged about (the toggle still shows
+   On, and turning it off and on re-asks from the toggle). */
+document.addEventListener('click',function(){
+  if(!settings.gyro||gyroNeutral!==null||
+     gyroPermAsking||gyroPermDenied)return;
+  if(typeof DeviceOrientationEvent==='undefined'||
+     typeof DeviceOrientationEvent.requestPermission!=='function')
+    return;
+  gyroPermAsking=true;
+  DeviceOrientationEvent.requestPermission().then(function(result){
+    gyroPermAsking=false;
+    if(result==='granted'&&settings.gyro)startGyro();
+    else if(result!=='granted'){
+      gyroPermDenied=true;
+      setGyroStatus('Motion permission not granted.');
+    }
+  }).catch(function(){
+    gyroPermAsking=false;
+    gyroPermDenied=true;
+    setGyroStatus('Motion permission not granted.');
+  });
+});
+loadSettings();
 refreshSettingsUI();
+if(settings.gyro)startGyro(); /* persisted choice, before the first drive */
 window.__bubuSettings={
   isGyroOn:function(){return settings.gyro;},
   isSoundOn:function(){return audio.on;},
@@ -6616,7 +6711,12 @@ window.__bubuSettings={
   isOpen:function(){return document.getElementById('settingsOverlay')
     .classList.contains('show');},
   normFor:gyroNormFor,
-  tiltFromEvent:gyroTiltFromEvent
+  tiltFromEvent:gyroTiltFromEvent,
+  pitchFromEvent:gyroPitchFromEvent,
+  boostNext:gyroBoostNext,
+  boostTilt:GYRO_BOOST_TILT,
+  boostRearm:GYRO_BOOST_REARM,
+  settingsKey:SETTINGS_KEY
 };
 /* Info page: how to play first, then the testing-results and
    credits accordions, both closed by default on every open.
@@ -8510,10 +8610,12 @@ function runTrackTest(){
     'the ⚙ Settings / Info page opened from it, resumes) · '+
     'compact settings card (× top-right to close, name + toggle '+
     'rows, no explanations) '+
-    'with sound and experimental gyro steering (default off, 4° '+
-    'dead zone, full lock at 28° tilt, smoothed so it is not '+
-    'twitchy) · testing results and model credits sit in two '+
-    'expandable accordions in the ⓘ Info page below the '+
+    'with sound and experimental gyro steering (off by default, '+
+    'choice persisted across runs, 4° dead zone, full lock at '+
+    '28° tilt, smoothed so it is not twitchy; tilt forward '+
+    'boosts once per tilt) · testing results and model '+
+    'credits sit in two expandable accordions in the ⓘ Info '+
+    'page below the '+
     'how-to-play text, both closed by default');
   /* Gyro parity: synthetic deviceorientation events for the same
      physical screen roll at a 45° reclined hold, portrait vs
@@ -8544,6 +8646,44 @@ function runTrackTest(){
     '28° full lock are physical roll in portrait and landscape '+
     'alike (the old gamma/beta reading needed ~40% wider sway '+
     'in landscape); rotating the phone re-centres neutral');
+  /* Tilt-forward boost: walk the latch through a full sequence —
+     fire at 18°, stay tilted at 30° (no re-fire), ease to 12°
+     (still latched), back to 8° (re-armed, no fire), tilt to
+     18° again (second fire). Pitch must read the same physical
+     forward tilt in portrait and landscape, and the persisted
+     gyro choice in localStorage must match the live setting. */
+  var latch=false,latchFires=[];
+  [0,17,18,30,30,12,9,8,17,18,25,0].forEach(function(f,i){
+    var s=window.__bubuSettings.boostNext(latch,f);
+    latch=s.latched;if(s.fire)latchFires.push(i);
+  });
+  var pitchNeutral=window.__bubuSettings.pitchFromEvent(
+        {beta:45,gamma:0},0),
+      pitchFwdPort=window.__bubuSettings.pitchFromEvent(
+        {beta:27,gamma:0},0),
+      pitchFwdLand=window.__bubuSettings.pitchFromEvent(
+        {beta:0,gamma:-27},90);
+  var storedGyro=null;
+  try{
+    var rawStored=window.localStorage.getItem(
+      window.__bubuSettings.settingsKey);
+    if(rawStored!==null)storedGyro=JSON.parse(rawStored).gyro;
+  }catch(e){storedGyro=null;}
+  check('Gyro tilt-forward boost fires once per tilt, setting persists',
+    latchFires.length===2&&latchFires[0]===2&&latchFires[1]===9&&
+    !latch&&
+    Math.abs(pitchNeutral-45)<0.6&&
+    Math.abs((pitchNeutral-pitchFwdPort)-18)<0.6&&
+    Math.abs(pitchFwdLand-27)<0.6&&
+    (storedGyro===null||storedGyro===settings.gyro),
+    'forward tilt fires at '+window.__bubuSettings.boostTilt+
+    '° past neutral, staying tilted never re-fires, re-arms '+
+    'within '+window.__bubuSettings.boostRearm+'° of neutral · '+
+    '18° forward reads '+(pitchNeutral-pitchFwdPort).toFixed(1)+
+    '° portrait / '+(45-pitchFwdLand).toFixed(1)+'° landscape · '+
+    'gyro choice saved in localStorage ('+
+    window.__bubuSettings.settingsKey+') and re-applied at '+
+    'startup, so it carries across runs');
   // Camera frames the car low in shot (angle between view dir and car),
   // tilted up so the hero view holds the full car AND the full Space
   // Needle: at the start (s=134) the Needle tip (126 m) must sit inside

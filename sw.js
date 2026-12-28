@@ -81,8 +81,12 @@
    material, opacity-0 effects are visible=false, leaner cone
    geometry, adaptive step-down now fires at a 26 ms average over 60
    frames (night draw calls down ~55-60, now within ~5 of day);
-   loading-screen stamp now reads v47. */
-var CACHE = "bubu-car-v12";
+   loading-screen stamp now reads v47. v13: gyro setting persists across
+   runs (localStorage bubu-car-settings-v1); tilt forward 18 deg past the
+   calibrated hold fires one boost, re-arming only within 8 deg of
+   neutral, so a held tilt never re-fires; Settings row renamed
+   "Gyro steer + boost"; loading-screen stamp now reads v48. */
+var CACHE = "bubu-car-v13";
 var SHELL = [
   "./",
   "./index.html",
